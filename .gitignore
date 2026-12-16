@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+# Downloaded content and your own books (kept out of the repo to keep it small).
+data/
+reports/
+*.epub
+*.pdf
+demo-data/

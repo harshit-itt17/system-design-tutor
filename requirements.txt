@@ -1,0 +1,53 @@
+# Versions pinned to the verified working set (.venv, Python 3.12, all tests passing).
+# The Docker image installs this file. Local tooling is in requirements-dev.txt.
+
+# --- Web API -------------------------------------------------------------
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+# Multipart form parsing for book uploads on the Library page.
+python-multipart==0.0.34
+httpx==0.29.0
+
+# --- Authentication ------------------------------------------------------
+pyjwt==2.15.1
+bcrypt==5.1.0
+
+# --- Database: Postgres + pgvector ----------------------------------------
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.9
+psycopg-pool==3.3.3
+pgvector==0.5.1
+
+# --- Agents: LangGraph state graph and Postgres checkpointer --------------
+langgraph==1.2.25
+langchain-core==1.9.2
+langgraph-checkpoint-postgres==3.2.1
+
+# --- LLMs through LangChain chat models: Groq, Gemini/Ollama/vLLM (OpenAI API), Bedrock --
+langchain-groq==1.2.1
+langchain-openai==1.8.8
+langchain-aws==1.10.2
+groq==1.7.0
+openai==3.66.0
+
+# --- Models: local embeddings, AWS Bedrock (LLM + Titan embeddings) --------
+fastembed==0.9.1
+numpy==2.5.5
+boto3==1.44.20
+
+# --- Tracing (optional at runtime: on only when Langfuse keys are set) -----
+langfuse==5.3.0
+
+# --- Content ingestion: PDF and Markdown books, LangChain text splitters -----
+langchain-text-splitters==1.2.0
+markdown-it-py==4.3.0
+pyyaml==6.0.4
+beautifulsoup4==4.15.0
+pypdf==7.3.0
+
+# --- Streamlit UI (concept map needs the Graphviz system package too) ----
+streamlit==1.68.0
+plotly==7.2.0
+graphviz==0.21
