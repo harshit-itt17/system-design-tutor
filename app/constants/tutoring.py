@@ -51,6 +51,8 @@ OFFLINE_LESSON_EXCERPTS = 3
 """Passages quoted in a lesson built without the LLM."""
 SESSIONS_LIST_LIMIT = 50
 GROUNDED_PARAGRAPH_MIN_CHARS = 80
+SELF_CHECK_LABEL = "Check yourself:"
+"""Starts the question that closes every lesson; it tests the learner, so it needs no citation."""
 """Paragraphs at least this long must cite a provided passage for a lesson to count as grounded."""
 SESSION_CHAT_PASSAGES = 3
 """Passages retrieved to answer a learner's chat message during a session."""

@@ -1,5 +1,5 @@
 from app.models.schemas.tutor_schema import Passage
-from app.utils.citations import citation_list, is_grounded
+from app.utils.citations import citation_list, is_grounded, normalize_citations
 
 
 def _passage(chunk_id: int) -> Passage:
@@ -30,3 +30,12 @@ def test_cited_numbers_reads_numeric_markers_only() -> None:
 
     assert cited_numbers("See [1] and [12], not [note] or [ 3 ].") == {"1", "12"}
     assert cited_numbers("No citations here.") == set()
+
+
+def test_normalize_citations_full_width_brackets_become_square() -> None:
+    assert normalize_citations("queueing delays\u30101\u3011 and [2]") == "queueing delays[1] and [2]"
+
+
+def test_is_grounded_uncited_self_check_question_is_ignored() -> None:
+    question = "**Check yourself:**  \nIf an API handles 5000 calls per second at 200 ms each, what limits a user?"
+    assert is_grounded(f"{PARAGRAPH} [1]\n\n{question}", [_passage(1)])

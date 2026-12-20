@@ -67,7 +67,9 @@ class LangChainLanguageModel(LanguageModel):
     ) -> SchemaT:
         chain = self._with_fallback(
             lambda model: (
-                _budgeted(model, max_tokens).with_structured_output(schema, include_raw=True)
+                _malformed_tool_call_is_invalid_output(
+                    _budgeted(model, max_tokens).with_structured_output(schema, include_raw=True)
+                )
                 | RunnableLambda(_require_parsed)
             ).with_retry(retry_if_exception_type=_INVALID_OUTPUT_ERRORS, stop_after_attempt=STRUCTURED_OUTPUT_ATTEMPTS)
         )
@@ -128,6 +130,24 @@ def _invoke(chain: Runnable[Any, Any], messages: list[ChatMessage], purpose: str
         return chain.invoke(messages, config={"run_name": purpose})
     except (*_PROVIDER_ERRORS, *_INVALID_OUTPUT_ERRORS) as error:
         raise LlmError(f"{type(error).__name__}: {error}") from error
+
+
+_MALFORMED_TOOL_CALL_CODE = "tool_use_failed"
+"""Groq's 400 when the model wrote tool-call arguments that are not valid JSON: a bad reply, not a bad request."""
+
+
+def _malformed_tool_call_is_invalid_output(structured: Runnable[Any, Any]) -> Runnable[Any, Any]:
+    """Report a malformed tool call as invalid output, so it is asked again like any reply that misses the schema."""
+
+    def invoke(messages: Any, config: RunnableConfig) -> Any:
+        try:
+            return structured.invoke(messages, config)
+        except (groq.BadRequestError, openai.BadRequestError) as error:
+            if _MALFORMED_TOOL_CALL_CODE not in str(error):
+                raise
+            raise OutputParserException(f"Malformed tool call: {error}") from error
+
+    return RunnableLambda(invoke)
 
 
 def _require_parsed(output: Any) -> dict[str, Any]:
