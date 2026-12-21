@@ -1,0 +1,603 @@
+# Seed curriculum: the concepts, prerequisite links and question bank, loaded by scripts.init_app.
+# Citations point at chapters of Designing Data-Intensive Applications; lessons are grounded in
+# whatever books are uploaded to the Library.
+
+concepts:
+  - key: latency_throughput
+    name: Latency vs throughput
+    level: 1
+    keywords: [latency, throughput]
+    description: Latency is the time to perform one action; throughput is how many actions complete per unit of time.
+  - key: load_balancing
+    name: Load balancing
+    level: 1
+    keywords: [load balancer, load balancing]
+    description: Distributing incoming requests across a pool of servers to add capacity and remove single points of failure.
+  - key: caching
+    name: Caching
+    level: 1
+    keywords: [cache, caching]
+    description: Keeping copies of frequently used data in fast storage, and the patterns for keeping them correct (cache-aside, write-through, write-behind, TTL).
+  - key: replication
+    name: Replication
+    level: 2
+    keywords: [replication, replica]
+    description: Keeping copies of the same data on several machines (single-leader, multi-leader) for availability and read scaling, and the lag this introduces.
+  - key: partitioning
+    name: Partitioning and sharding
+    level: 2
+    keywords: [partitioning, sharding, shard]
+    description: Splitting a dataset across machines so each holds and serves only part of it, and the hot spots and cross-shard queries this creates.
+  - key: storage_engines
+    name: "Storage engines: B-trees vs LSM-trees"
+    level: 2
+    keywords: [B-tree, LSM-tree, storage engine, SSTable]
+    description: How databases lay out data on disk, trading write throughput against read cost (B-trees with a write-ahead log, LSM-trees with SSTables and compaction).
+  - key: queues_streams
+    name: Message queues and stream processing
+    level: 2
+    keywords: [message queue, message broker, stream processing]
+    description: Decoupling producers from consumers with queues or durable logs to do work asynchronously and absorb load spikes, with back pressure.
+  - key: availability_consistency
+    name: Availability vs consistency (CAP)
+    level: 2
+    keywords: [CAP theorem, eventual consistency, linearizability, network partition]
+    description: In a replicated system a network partition forces a choice between answering (availability) and answering correctly (consistency).
+  - key: consistent_hashing
+    name: Consistent hashing
+    level: 3
+    keywords: [consistent hashing]
+    description: Placing keys and nodes on a hash ring so that adding or removing a node moves only a small fraction of keys.
+  - key: transactions_isolation
+    name: Transactions and isolation levels
+    level: 3
+    keywords: [isolation level, snapshot isolation, serializable, transaction]
+    description: Grouping reads and writes into atomic units, and the isolation levels (read committed, snapshot, serializable) that limit concurrency anomalies.
+
+# [concept, prerequisite]: a deliberately small starter set.
+edges:
+  - [caching, latency_throughput]
+  - [load_balancing, latency_throughput]
+  - [queues_streams, latency_throughput]
+  - [availability_consistency, replication]
+  - [partitioning, replication]
+  - [consistent_hashing, partitioning]
+
+questions:
+  # ---------------- latency_throughput ----------------
+  - concept: latency_throughput
+    difficulty: medium
+    stem: A service completes 1,000 requests per second and each request takes 50 ms. Which statement is correct?
+    options:
+      - {text: "Its latency is 1,000 requests per second.", misconception: "Confuses latency (time per action) with throughput (actions per time)."}
+      - {text: "Its throughput is 1,000 requests/s and its latency is 50 ms."}
+      - {text: "Adding more servers will cut each request's 50 ms.", misconception: "Believes scaling out lowers per-request latency, when it mainly raises capacity."}
+      - {text: "Latency and throughput are the same measurement in different units.", misconception: "Treats latency and throughput as interchangeable."}
+    answer: 1
+    explanation: Throughput counts completed requests per unit of time (1,000/s); latency is how long each one takes (50 ms).
+  - concept: latency_throughput
+    difficulty: easy
+    stem: What general goal should guide a design that balances latency and throughput?
+    options:
+      - {text: "Minimal latency at any cost to throughput.", misconception: "Optimises one metric while ignoring the other."}
+      - {text: "Maximal throughput regardless of latency.", misconception: "Ignores that users experience latency directly."}
+      - {text: "Maximal throughput with acceptable latency."}
+      - {text: "Make latency and throughput numerically equal.", misconception: "Thinks the two metrics should be matched."}
+    answer: 2
+    explanation: The usual aim is to push throughput as high as possible while keeping latency within what users accept.
+  - concept: latency_throughput
+    difficulty: medium
+    stem: Each item in a pipeline takes 2 seconds end to end, but 100 items are processed concurrently. Roughly what is the throughput?
+    options:
+      - {text: "0.5 items per second", misconception: "Ignores concurrency: divides one item by its latency."}
+      - {text: "50 items per second"}
+      - {text: "200 items per second", misconception: "Multiplies concurrency by latency instead of dividing."}
+      - {text: "2 items per second", misconception: "Reads the latency figure as a throughput figure."}
+    answer: 1
+    explanation: With 100 items in flight and 2 s each, about 100 / 2 = 50 items finish per second. Latency stays 2 s.
+  - concept: latency_throughput
+    difficulty: medium
+    stem: Which change most directly reduces the latency a single user sees, when servers are not overloaded?
+    options:
+      - {text: "Serving the response from memory instead of reading from disk."}
+      - {text: "Adding more identical servers behind the load balancer.", misconception: "Believes extra capacity speeds up an individual, unqueued request."}
+      - {text: "Batching many requests before processing them.", misconception: "Batching usually raises throughput but adds waiting time."}
+      - {text: "Making the request queue longer.", misconception: "A longer queue adds waiting time rather than removing it."}
+    answer: 0
+    explanation: Latency is the time for one action; avoiding a slow disk read shortens it. More servers help only when requests are queueing.
+  - concept: latency_throughput
+    difficulty: easy
+    stem: Which is the best definition of latency?
+    options:
+      - {text: "The number of actions completed per unit of time.", misconception: "That is throughput."}
+      - {text: "The total capacity of a network link.", misconception: "That is bandwidth."}
+      - {text: "The share of requests that succeed.", misconception: "That is availability or success rate."}
+      - {text: "The time taken to perform an action or produce a result."}
+    answer: 3
+    explanation: Latency is time per action; throughput is actions per time.
+
+  # ---------------- load_balancing ----------------
+  - concept: load_balancing
+    difficulty: easy
+    stem: What is a main benefit of putting a load balancer in front of several web servers?
+    options:
+      - {text: "It makes each server process a single request faster.", misconception: "Confuses added capacity (throughput) with lower per-request latency.", signals_concept_key: latency_throughput}
+      - {text: "It spreads requests over healthy servers, so no single server is overwhelmed and failed ones get no traffic."}
+      - {text: "It keeps the servers' databases strongly consistent.", misconception: "Thinks load balancers manage data consistency."}
+      - {text: "It removes the need to ever add servers.", misconception: "Thinks a balancer adds capacity by itself."}
+    answer: 1
+    explanation: Load balancers distribute traffic and route around unhealthy servers; capacity comes from the servers behind them.
+  - concept: load_balancing
+    difficulty: medium
+    stem: What can a Layer 7 load balancer do that a Layer 4 one cannot?
+    options:
+      - {text: "Route requests based on HTTP content such as the URL path or headers."}
+      - {text: "See only IP addresses and ports.", misconception: "That describes Layer 4."}
+      - {text: "Balance UDP traffic only.", misconception: "Mixes up transport protocols with OSI layers."}
+      - {text: "Avoid any extra processing of the request.", misconception: "Layer 7 inspects the application message, which costs more work."}
+    answer: 0
+    explanation: Layer 7 balancers read the application message (e.g. HTTP) and can route on its contents; Layer 4 sees only transport-level information.
+  - concept: load_balancing
+    difficulty: easy
+    stem: How does round-robin load balancing pick a server?
+    options:
+      - {text: "The server with the fewest active connections.", misconception: "That is least-connections."}
+      - {text: "A server chosen by hashing the client's IP address.", misconception: "That is IP-hash (sticky) balancing."}
+      - {text: "Each server in turn, regardless of its current load."}
+      - {text: "The server with the lowest measured latency.", misconception: "That is a latency-aware strategy, not round robin."}
+    answer: 2
+    explanation: Round robin cycles through servers in order; it does not look at load.
+  - concept: load_balancing
+    difficulty: medium
+    stem: Why are load balancers often deployed as an active-passive or active-active pair?
+    options:
+      - {text: "To double the time budget for each request.", misconception: "Thinks redundancy is about latency."}
+      - {text: "Because a single load balancer would itself be a single point of failure."}
+      - {text: "Because one load balancer can only handle HTTP.", misconception: "Confuses redundancy with protocol support."}
+      - {text: "So the balancers can store user sessions.", misconception: "Thinks the balancer is the session store."}
+    answer: 1
+    explanation: A lone balancer removes server single points of failure but becomes one itself; a pair removes it.
+  - concept: load_balancing
+    difficulty: medium
+    stem: Sessions are kept in each web server's memory. What goes wrong once requests are load balanced?
+    options:
+      - {text: "Nothing: load balancers copy sessions between servers automatically.", misconception: "Assumes the balancer replicates session state."}
+      - {text: "Servers can no longer be added.", misconception: "Confuses state placement with scaling limits."}
+      - {text: "Requests get slower because sessions are re-encrypted.", misconception: "Invents a cost that does not exist."}
+      - {text: "A user's next request may land on a server without their session, unless sessions are sticky or stored centrally."}
+    answer: 3
+    explanation: Stateless web servers with sessions in a shared store (or sticky sessions) are needed, otherwise users lose their session between requests.
+
+  # ---------------- caching ----------------
+  - concept: caching
+    difficulty: easy
+    stem: In the cache-aside pattern, what happens on a cache miss?
+    options:
+      - {text: "The cache loads the entry from the database by itself.", misconception: "Confuses cache-aside with read-through caching."}
+      - {text: "The request fails until the cache is warmed up.", misconception: "Thinks a miss is an error."}
+      - {text: "The application reads the database, returns the data and writes it into the cache."}
+      - {text: "The database pushes the entry into the cache.", misconception: "Thinks the database manages the cache."}
+    answer: 2
+    explanation: In cache-aside the application owns the logic - on a miss it loads from the database and populates the cache.
+  - concept: caching
+    difficulty: medium
+    stem: What is the main downside of write-through caching?
+    options:
+      - {text: "Writes are slower because each one goes to the cache and the database synchronously."}
+      - {text: "Data may be lost if the cache fails before the database is updated.", misconception: "That is the risk of write-behind, not write-through."}
+      - {text: "Reads always miss the cache.", misconception: "Misunderstands what write-through changes."}
+      - {text: "It cannot work with a relational database.", misconception: "Invents a compatibility limit."}
+    answer: 0
+    explanation: Write-through keeps cache and database in step at the cost of slower writes.
+  - concept: caching
+    difficulty: easy
+    stem: Why does caching popular items reduce response time?
+    options:
+      - {text: "The cache stores data permanently, so the database is no longer needed.", misconception: "Treats a cache as the durable system of record."}
+      - {text: "It raises requests per second, which automatically makes each request faster.", misconception: "Confuses throughput with latency.", signals_concept_key: latency_throughput}
+      - {text: "Cached data is always fresher than the database.", misconception: "Ignores that caches can serve stale data."}
+      - {text: "Reading from memory avoids slower disk or network trips to the database."}
+    answer: 3
+    explanation: A cache hit is served from fast memory, cutting latency and taking load off the database.
+  - concept: caching
+    difficulty: medium
+    stem: What is the key risk of write-behind (write-back) caching?
+    options:
+      - {text: "Every write must wait for the database.", misconception: "That describes write-through."}
+      - {text: "Recent writes can be lost if the cache goes down before they reach the database."}
+      - {text: "Reads become slower than with no cache.", misconception: "Write-behind does not slow down reads."}
+      - {text: "The cache and the database can never disagree.", misconception: "Ignores the delay before writes are flushed."}
+    answer: 1
+    explanation: Write-behind acknowledges writes once they are in the cache and flushes later, so a cache failure can lose them.
+  - concept: caching
+    difficulty: easy
+    stem: Which is a common way to stop cached data from going stale indefinitely?
+    options:
+      - {text: "Give entries a time-to-live (TTL) so they expire."}
+      - {text: "Make the cache bigger.", misconception: "A bigger cache keeps stale data longer, not shorter."}
+      - {text: "Put the cache behind a load balancer.", misconception: "Confuses traffic distribution with freshness."}
+      - {text: "Only cache data that changes on every request.", misconception: "Gets backwards which data is worth caching."}
+    answer: 0
+    explanation: A TTL bounds how long an entry can be served before it is reloaded.
+
+  # ---------------- replication ----------------
+  - concept: replication
+    difficulty: easy
+    stem: In single-leader (master-slave) replication, where do writes go?
+    options:
+      - {text: "To any replica; replicas resolve conflicts later.", misconception: "Describes multi-leader or leaderless replication."}
+      - {text: "Only to the followers.", misconception: "Reverses the roles of leader and followers."}
+      - {text: "To the leader, which sends the changes to the followers; followers can serve reads."}
+      - {text: "To all replicas at once, always synchronously.", misconception: "Thinks replication is always synchronous."}
+    answer: 2
+    explanation: The leader accepts writes and streams them to followers, which serve reads.
+  - concept: replication
+    difficulty: medium
+    stem: With asynchronous replication, what does replication lag mean for reads?
+    options:
+      - {text: "A follower may briefly return stale data that lacks recent writes."}
+      - {text: "Every failover permanently loses all writes.", misconception: "Overstates the risk of lag."}
+      - {text: "Reads from the leader can be stale.", misconception: "The leader always has its own latest writes."}
+      - {text: "The leader waits for every follower before acknowledging.", misconception: "That is synchronous replication."}
+    answer: 0
+    explanation: Followers apply changes after the leader does, so reads from them can be behind for a short time.
+    citation: "DDIA · Chapter 5: Replication"
+  - concept: replication
+    difficulty: easy
+    stem: What are the main reasons to replicate a database?
+    options:
+      - {text: "To hold more data than one machine can store.", misconception: "That is the purpose of partitioning, not replication."}
+      - {text: "To make each individual write faster.", misconception: "Replication adds work to writes."}
+      - {text: "To remove the need for backups.", misconception: "Replicas copy mistakes too; backups are still needed."}
+      - {text: "To stay available when a node fails and to spread reads across copies."}
+    answer: 3
+    explanation: Replicas give fault tolerance and read scaling; storing more data than one machine holds needs partitioning.
+  - concept: replication
+    difficulty: hard
+    stem: With asynchronous single-leader replication, the leader crashes right after acknowledging a write. What is the risk?
+    options:
+      - {text: "None: an acknowledged write is always on every follower.", misconception: "Assumes asynchronous replication is synchronous."}
+      - {text: "The write may be lost if it had not reached the follower that gets promoted."}
+      - {text: "Followers stop serving reads forever.", misconception: "Overstates the effect of a failover."}
+      - {text: "The write is applied twice.", misconception: "Confuses loss with duplication."}
+    answer: 1
+    explanation: Asynchronous replication acknowledges before followers have the write, so a failover can drop it.
+    citation: "DDIA · Chapter 5: Replication"
+  - concept: replication
+    difficulty: hard
+    stem: What is the main extra difficulty of multi-leader (master-master) replication?
+    options:
+      - {text: "Only one node can accept writes.", misconception: "That is single-leader replication."}
+      - {text: "Replicas cannot serve reads.", misconception: "Replicas can serve reads in any scheme."}
+      - {text: "Resolving conflicting writes made concurrently on different leaders."}
+      - {text: "It works only on a single machine.", misconception: "Multi-leader setups are inherently distributed."}
+    answer: 2
+    explanation: Two leaders can accept conflicting writes to the same data, which must then be resolved.
+
+  # ---------------- availability_consistency ----------------
+  - concept: availability_consistency
+    difficulty: medium
+    stem: During a network partition, what does a CP system do?
+    options:
+      - {text: "Returns the latest value it has, even if it may be stale.", misconception: "That is AP behaviour."}
+      - {text: "Refuses or times out some requests rather than risk returning inconsistent data."}
+      - {text: "Prevents partitions from happening.", misconception: "Believes network partitions can be designed away."}
+      - {text: "Deletes the data on the minority side.", misconception: "Confuses refusing requests with losing data."}
+    answer: 1
+    explanation: A CP system sacrifices availability during a partition to keep answers consistent.
+  - concept: availability_consistency
+    difficulty: hard
+    stem: Why is "CA" not a real option for a distributed system?
+    options:
+      - {text: "Networks are unreliable, so partitions will happen, and then you must pick consistency or availability."}
+      - {text: "Consistency and availability are the same property.", misconception: "Conflates the two properties."}
+      - {text: "CA systems are always too slow.", misconception: "Treats CAP as a performance trade-off."}
+      - {text: "CA requires single-leader replication.", misconception: "Ties CAP to one replication scheme.", signals_concept_key: replication}
+    answer: 0
+    explanation: Partition tolerance is not optional across a network; the real choice is C or A when a partition occurs.
+  - concept: availability_consistency
+    difficulty: medium
+    stem: A shopping cart must keep accepting items even when replicas briefly disagree. Which choice is that?
+    options:
+      - {text: "Consistency over availability (CP).", misconception: "Gets the direction of the trade-off backwards."}
+      - {text: "Neither: a cart doesn't need copies of its data.", misconception: "Does not see why the cart data is replicated.", signals_concept_key: replication}
+      - {text: "Strong consistency achieved by caching.", misconception: "Thinks caching provides consistency."}
+      - {text: "Availability over consistency (AP), reconciling the copies later."}
+    answer: 3
+    explanation: Accepting writes during a partition and reconciling later is the AP, eventually consistent choice.
+  - concept: availability_consistency
+    difficulty: easy
+    stem: What does eventual consistency guarantee?
+    options:
+      - {text: "Every read returns the latest write.", misconception: "That is strong consistency."}
+      - {text: "Data is never consistent.", misconception: "Misses the convergence guarantee."}
+      - {text: "If writes stop, replicas converge to the same value over time."}
+      - {text: "Writes are rejected during partitions.", misconception: "That is CP behaviour."}
+    answer: 2
+    explanation: Eventually consistent replicas may disagree for a while but converge once updates stop.
+  - concept: availability_consistency
+    difficulty: hard
+    stem: Why does the consistency-availability trade-off only arise when data is replicated across nodes?
+    options:
+      - {text: "Because the trade-off only applies to SQL databases.", misconception: "Ties CAP to one data model."}
+      - {text: "Because replication guarantees partitions never occur.", misconception: "Misunderstands what replication does.", signals_concept_key: replication}
+      - {text: "With one copy there is nothing to disagree; with copies, a partition stops them agreeing."}
+      - {text: "Because partitions only affect load balancers.", misconception: "Misplaces where partitions happen."}
+    answer: 2
+    explanation: The dilemma is between answering from a copy that may be behind, or refusing to answer.
+
+  # ---------------- partitioning ----------------
+  - concept: partitioning
+    difficulty: easy
+    stem: What does sharding a database mainly achieve?
+    options:
+      - {text: "Identical full copies on each machine for failover.", misconception: "Confuses sharding with replication.", signals_concept_key: replication}
+      - {text: "Each machine holds and serves only part of the data, spreading storage and load."}
+      - {text: "Easier joins across all the data.", misconception: "Sharding makes cross-shard joins harder."}
+      - {text: "Hot spots disappear automatically.", misconception: "Sharding can create hot spots."}
+    answer: 1
+    explanation: Sharding splits the data so that storage and traffic are spread across machines.
+  - concept: partitioning
+    difficulty: medium
+    stem: When does a hot spot (hot partition) occur?
+    options:
+      - {text: "When a shard is replicated.", misconception: "Confuses copies with load."}
+      - {text: "When data is spread evenly.", misconception: "Even spread is what prevents hot spots."}
+      - {text: "When many requests target keys on the same shard and overload it."}
+      - {text: "Only when a shard is offline.", misconception: "Confuses overload with failure."}
+    answer: 2
+    explanation: Skewed access concentrates load on one shard even when data volume is balanced.
+    citation: "DDIA · Chapter 6: Partitioning"
+  - concept: partitioning
+    difficulty: medium
+    stem: Why do sharded systems usually also replicate each shard?
+    options:
+      - {text: "Because sharding needs every node to hold all the data.", misconception: "Confuses what sharding and replication do.", signals_concept_key: replication}
+      - {text: "To make cross-shard joins possible.", misconception: "Replication does not help joins across shards."}
+      - {text: "Because replication is what splits the data.", misconception: "Mixes up splitting and copying data.", signals_concept_key: replication}
+      - {text: "So losing one machine does not make that shard's data unavailable."}
+    answer: 3
+    explanation: Each shard is a single point of failure for its slice of data unless it is replicated.
+    citation: "DDIA · Chapter 6: Partitioning"
+  - concept: partitioning
+    difficulty: medium
+    stem: Users are partitioned by name range (A-M on one shard, N-Z on another). What is the risk?
+    options:
+      - {text: "Uneven load if some ranges are far more popular or larger than others."}
+      - {text: "Range scans become impossible.", misconception: "Range partitioning is what makes range scans efficient."}
+      - {text: "Each key ends up on every node.", misconception: "Confuses partitioning with replication.", signals_concept_key: replication}
+      - {text: "Keys can no longer be sorted.", misconception: "Range partitioning keeps keys sorted."}
+    answer: 0
+    explanation: Key-range partitioning keeps order but can skew data and load.
+    citation: "DDIA · Chapter 6: Partitioning"
+  - concept: partitioning
+    difficulty: medium
+    stem: After sharding a relational database, which kind of operation gets harder?
+    options:
+      - {text: "Looking up one row by primary key.", misconception: "Single-key lookups go straight to one shard."}
+      - {text: "Queries and transactions that span several shards, such as joins."}
+      - {text: "Adding an index on one shard.", misconception: "Local indexes are unaffected."}
+      - {text: "Reading recent writes on the same shard.", misconception: "Confuses sharding with replication lag.", signals_concept_key: replication}
+    answer: 1
+    explanation: Work that touches many shards needs coordination that a single database did for free.
+
+  # ---------------- consistent_hashing ----------------
+  - concept: consistent_hashing
+    difficulty: hard
+    stem: Keys are placed with shard = hash(key) mod N. What happens when N grows from 4 to 5?
+    options:
+      - {text: "Only about one fifth of the keys move.", misconception: "That is the behaviour of consistent hashing, not mod-N."}
+      - {text: "No keys move.", misconception: "Ignores that the modulus changes every placement."}
+      - {text: "Most keys map to a different shard and have to move."}
+      - {text: "Only newly written keys are affected.", misconception: "Thinks placement is fixed at write time."}
+    answer: 2
+    explanation: Changing N changes hash mod N for most keys, so most data must be moved.
+    citation: "DDIA · Chapter 6: Partitioning"
+  - concept: consistent_hashing
+    difficulty: easy
+    stem: What is the main benefit of consistent hashing?
+    options:
+      - {text: "Adding or removing a node moves only a small fraction of the keys."}
+      - {text: "Perfectly even load with no extra work.", misconception: "Ignores the need for virtual nodes to even out load."}
+      - {text: "Every node holds all the data, so any node can answer.", misconception: "Does not understand that data is split across nodes.", signals_concept_key: partitioning}
+      - {text: "Keys are stored in sorted order.", misconception: "Hashing scatters keys rather than sorting them."}
+    answer: 0
+    explanation: Only keys between the changed node and its neighbour on the ring move.
+  - concept: consistent_hashing
+    difficulty: medium
+    stem: Why do consistent hashing implementations use virtual nodes?
+    options:
+      - {text: "To keep replicas in memory.", misconception: "Confuses virtual nodes with replicas."}
+      - {text: "To avoid hashing keys at all.", misconception: "Virtual nodes still rely on hashing."}
+      - {text: "To keep keys sorted on the ring.", misconception: "Hash order is not key order."}
+      - {text: "To place each physical node at many points on the ring, evening out the load."}
+    answer: 3
+    explanation: Many small ranges per node smooth out the uneven ranges a single point would get.
+  - concept: consistent_hashing
+    difficulty: medium
+    stem: In consistent hashing, which node stores a key?
+    options:
+      - {text: "The node with the lowest current load.", misconception: "Placement is by position on the ring, not by load."}
+      - {text: "The first node clockwise from the key's position on the hash ring."}
+      - {text: "Every node in the cluster.", misconception: "Confuses partitioning with full replication.", signals_concept_key: partitioning}
+      - {text: "Node number hash(key) mod N.", misconception: "That is mod-N placement."}
+    answer: 1
+    explanation: Keys and nodes share one hash space; a key belongs to the next node around the ring.
+  - concept: consistent_hashing
+    difficulty: medium
+    stem: Which problem of hash-mod-N sharding does consistent hashing solve?
+    options:
+      - {text: "Data being stored on more than one machine.", misconception: "Does not see that splitting data across machines is the point of sharding.", signals_concept_key: partitioning}
+      - {text: "Slow single-key lookups.", misconception: "Lookups are fast with either scheme."}
+      - {text: "Massive data movement whenever the cluster is resized."}
+      - {text: "The lack of secondary indexes.", misconception: "Unrelated to key placement."}
+    answer: 2
+    explanation: Resizing moves only neighbouring ranges instead of reshuffling almost everything.
+    citation: "DDIA · Chapter 6: Partitioning"
+
+  # ---------------- storage_engines ----------------
+  - concept: storage_engines
+    difficulty: medium
+    stem: Compared with B-trees, what do LSM-tree storage engines typically offer?
+    options:
+      - {text: "Always faster point reads.", misconception: "LSM reads may check several files, so they are often slower."}
+      - {text: "Higher write throughput, because writes become sequential appends to memtables and SSTables."}
+      - {text: "In-place updates of disk pages.", misconception: "That is how B-trees write."}
+      - {text: "No need for background compaction.", misconception: "LSM-trees depend on compaction."}
+    answer: 1
+    explanation: LSM-trees turn random writes into sequential ones, at the cost of compaction and multi-file reads.
+    citation: "DDIA · Chapter 3: Storage and Retrieval"
+  - concept: storage_engines
+    difficulty: medium
+    stem: Why do LSM-tree engines run compaction?
+    options:
+      - {text: "To encrypt data at rest.", misconception: "Unrelated to compaction."}
+      - {text: "To split full pages.", misconception: "Page splits belong to B-trees."}
+      - {text: "To copy data to replicas.", misconception: "Confuses storage with replication."}
+      - {text: "To merge SSTables, dropping overwritten or deleted values and keeping reads efficient."}
+    answer: 3
+    explanation: Compaction merges sorted files and throws away obsolete versions.
+    citation: "DDIA · Chapter 3: Storage and Retrieval"
+  - concept: storage_engines
+    difficulty: medium
+    stem: How does a B-tree update data on disk?
+    options:
+      - {text: "It overwrites fixed-size pages in place, using a write-ahead log for crash safety."}
+      - {text: "It only ever appends to new files.", misconception: "That is the LSM approach."}
+      - {text: "It keeps everything in memory.", misconception: "B-trees are disk structures."}
+      - {text: "It rewrites the whole database on every update.", misconception: "Overstates the cost of an update."}
+    answer: 0
+    explanation: B-trees modify pages in place; the WAL makes those changes recoverable after a crash.
+    citation: "DDIA · Chapter 3: Storage and Retrieval"
+  - concept: storage_engines
+    difficulty: hard
+    stem: What protects a B-tree from corruption if the database crashes in the middle of a write?
+    options:
+      - {text: "Compaction.", misconception: "Compaction is an LSM-tree process."}
+      - {text: "Bloom filters.", misconception: "Bloom filters speed up lookups; they do not protect writes."}
+      - {text: "A write-ahead log that records each change before pages are modified."}
+      - {text: "Replication to another machine.", misconception: "Replication does not repair a corrupted local page."}
+    answer: 2
+    explanation: After a crash the WAL is replayed to bring pages back to a consistent state.
+    citation: "DDIA · Chapter 3: Storage and Retrieval"
+  - concept: storage_engines
+    difficulty: hard
+    stem: How do Bloom filters help an LSM-tree engine?
+    options:
+      - {text: "They compress the stored values.", misconception: "Confuses filtering with compression."}
+      - {text: "They tell quickly that a key is definitely not in an SSTable, avoiding needless disk reads."}
+      - {text: "They keep keys sorted.", misconception: "Sorting comes from the SSTable format."}
+      - {text: "They guarantee that a key is present.", misconception: "Bloom filters can give false positives, never false negatives."}
+    answer: 1
+    explanation: A negative answer from a Bloom filter is certain, so the engine can skip that file.
+    citation: "DDIA · Chapter 3: Storage and Retrieval"
+
+  # ---------------- transactions_isolation ----------------
+  - concept: transactions_isolation
+    difficulty: medium
+    stem: Which anomaly does read committed isolation prevent?
+    options:
+      - {text: "Dirty reads: seeing another transaction's uncommitted writes."}
+      - {text: "Write skew.", misconception: "Write skew needs serializable isolation."}
+      - {text: "Every race condition.", misconception: "Overestimates what weak isolation gives."}
+      - {text: "Phantom reads.", misconception: "Phantoms are not prevented by read committed."}
+    answer: 0
+    explanation: Read committed guarantees no dirty reads and no dirty writes, and little more.
+    citation: "DDIA · Chapter 7: Transactions"
+  - concept: transactions_isolation
+    difficulty: medium
+    stem: What does snapshot isolation give each transaction?
+    options:
+      - {text: "A view that includes other transactions' uncommitted writes.", misconception: "That would be a dirty read."}
+      - {text: "Exclusive use of the database, one transaction at a time.", misconception: "Confuses an isolation level with serial execution."}
+      - {text: "Reads from a consistent snapshot of the database as of when the transaction started."}
+      - {text: "Permission to skip the write-ahead log.", misconception: "Unrelated to isolation."}
+    answer: 2
+    explanation: Each transaction sees a consistent snapshot, usually implemented with multi-version concurrency control.
+    citation: "DDIA · Chapter 7: Transactions"
+  - concept: transactions_isolation
+    difficulty: hard
+    stem: Two on-call doctors each check that another doctor is on call, then both go off call at the same moment. What anomaly is this?
+    options:
+      - {text: "A dirty read.", misconception: "Both transactions read committed data."}
+      - {text: "A lost update that read committed prevents.", misconception: "Read committed does not prevent this."}
+      - {text: "Nothing: no database allows this.", misconception: "Underestimates weak isolation levels."}
+      - {text: "Write skew: snapshot isolation allows it, serializable isolation prevents it."}
+    answer: 3
+    explanation: Each transaction's check is valid on its snapshot, but together they break the invariant.
+    citation: "DDIA · Chapter 7: Transactions"
+  - concept: transactions_isolation
+    difficulty: medium
+    stem: What does serializable isolation guarantee?
+    options:
+      - {text: "Transactions literally run one at a time.", misconception: "Confuses the guarantee with one implementation."}
+      - {text: "The outcome equals some one-at-a-time execution of the transactions."}
+      - {text: "Only that dirty reads cannot happen.", misconception: "That is read committed."}
+      - {text: "That no locks are ever taken.", misconception: "Many serializable implementations use locks."}
+    answer: 1
+    explanation: Serializability is about the result, whatever the database does internally.
+    citation: "DDIA · Chapter 7: Transactions"
+  - concept: transactions_isolation
+    difficulty: easy
+    stem: What does atomicity, the A in ACID, mean?
+    options:
+      - {text: "Concurrent transactions do not interfere.", misconception: "That is isolation."}
+      - {text: "Committed data survives crashes.", misconception: "That is durability."}
+      - {text: "A transaction's writes either all take effect or none do."}
+      - {text: "Reads are served quickly.", misconception: "Unrelated to ACID."}
+    answer: 2
+    explanation: On an error the transaction is aborted and its partial writes are discarded.
+    citation: "DDIA · Chapter 7: Transactions"
+
+  # ---------------- queues_streams ----------------
+  - concept: queues_streams
+    difficulty: easy
+    stem: Why put a message queue between a web server and a slow image-processing job?
+    options:
+      - {text: "It makes the image processing itself faster.", misconception: "Confuses responsiveness with the speed of the work.", signals_concept_key: latency_throughput}
+      - {text: "It guarantees each image is processed exactly once with no extra effort.", misconception: "Overstates what queues guarantee."}
+      - {text: "The server can reply at once while workers process the job asynchronously, absorbing spikes."}
+      - {text: "It removes the need for workers.", misconception: "Someone still has to do the work."}
+    answer: 2
+    explanation: The queue decouples accepting work from doing it.
+  - concept: queues_streams
+    difficulty: medium
+    stem: What is back pressure?
+    options:
+      - {text: "Limiting or rejecting new work when the queue is full, so the system does not fall over."}
+      - {text: "Retrying failed messages forever.", misconception: "Unrelated to load limiting."}
+      - {text: "Letting the queue grow without limit.", misconception: "The opposite of back pressure."}
+      - {text: "Workers pushing results back to clients.", misconception: "Confuses the name with result delivery."}
+    answer: 0
+    explanation: Back pressure pushes the overload signal back to producers (e.g. HTTP 503) instead of buffering forever.
+  - concept: queues_streams
+    difficulty: hard
+    stem: How does a log-based stream such as Kafka differ from a traditional message queue?
+    options:
+      - {text: "It deletes each message as soon as one consumer reads it.", misconception: "That is traditional queue behaviour."}
+      - {text: "It can only have one consumer.", misconception: "Logs support many independent consumers."}
+      - {text: "It keeps messages only in memory.", misconception: "Logs are durable on disk."}
+      - {text: "It keeps messages in a durable, ordered log that consumers read by offset, so they can be replayed."}
+    answer: 3
+    explanation: Consumers track their own offsets, so the same log can be re-read.
+    citation: "DDIA · Chapter 11: Stream Processing"
+  - concept: queues_streams
+    difficulty: medium
+    stem: What is a downside of making work asynchronous with a queue?
+    options:
+      - {text: "Requests can no longer be load balanced.", misconception: "Queues and load balancers work together."}
+      - {text: "More moving parts, and results arrive later, so clients may need to poll or be notified."}
+      - {text: "The web server must wait for the job to finish.", misconception: "Avoiding that wait is the point of the queue."}
+      - {text: "Messages cannot be persisted.", misconception: "Most queues persist messages."}
+    answer: 1
+    explanation: Asynchrony trades immediacy and simplicity for responsiveness and resilience.
+  - concept: queues_streams
+    difficulty: easy
+    stem: Producers add tasks faster than consumers can process them, for hours. What happens to the queue?
+    options:
+      - {text: "Consumers speed up automatically.", misconception: "Consumers do not adapt by themselves."}
+      - {text: "It stays the same size.", misconception: "Ignores arrival rate exceeding service rate."}
+      - {text: "It grows until it hits memory or storage limits, unless you add consumers or apply back pressure."}
+      - {text: "It turns into a stream.", misconception: "Confuses load with the messaging model."}
+    answer: 2
+    explanation: When arrivals exceed service rate, the backlog grows without bound.
