@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from app.constants.curriculum import Difficulty, Origin, QuestionStatus
 from app.core.database import Database
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError
 from app.ingestion.book_inspection import normalise_text
 from app.models.db import Question
 from app.models.schemas.tutor_schema import QuestionDraft, QuestionOption, QuestionView
@@ -27,7 +27,7 @@ class QuestionService:
         with self._database.session() as session:
             question = QuestionRepository(session).get(question_id)
         if question is None:
-            raise ValidationError("Question not found")
+            raise NotFoundError("Question not found")
         return to_view(question)
 
     def list_questions(

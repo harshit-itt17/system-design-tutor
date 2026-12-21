@@ -13,6 +13,10 @@ def test_is_grounded_every_paragraph_cited_returns_true() -> None:
     assert is_grounded(f"{PARAGRAPH} [1]\n\n{PARAGRAPH} [2]", [_passage(1), _passage(2)])
 
 
+def test_is_grounded_full_width_citation_counts_as_a_citation() -> None:
+    assert is_grounded(f"{PARAGRAPH} \u30101\u3011", [_passage(1)])  # 【1】, as gpt-oss writes it
+
+
 def test_is_grounded_uncited_paragraph_returns_false() -> None:
     assert not is_grounded(f"{PARAGRAPH} [1]\n\n{PARAGRAPH}", [_passage(1)])
 

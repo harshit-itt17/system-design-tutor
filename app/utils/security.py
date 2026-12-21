@@ -2,7 +2,7 @@
 
 import bcrypt
 
-_MAX_PASSWORD_BYTES = 72  # bcrypt ignores anything longer
+from app.constants.auth import PASSWORD_MAX_BYTES as _MAX_PASSWORD_BYTES
 
 
 def hash_password(password: str) -> str:

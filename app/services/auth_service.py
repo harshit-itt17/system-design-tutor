@@ -36,7 +36,7 @@ class AuthService:
             or not verify_password(password.get_secret_value(), student.password_hash)
         ):
             self._throttle.record_failure(username)
-            logger.warning("Failed login for username %r", username)
+            logger.warning("Failed login attempt")  # no username: it is personal data
             raise AuthenticationError("Incorrect username or password")
         self._throttle.reset(username)
         return create_access_token(self._settings, student.id, student.role)

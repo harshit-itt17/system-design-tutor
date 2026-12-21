@@ -10,9 +10,17 @@ from pathlib import Path
 import pytest
 
 from app.constants.content import MAX_BOOKS, BookStatus
+from app.core.background import InlineQueue
 from app.core.container import Container
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.ingestion.book_inspection import passage_hash
+from app.ingestion.book_loader import read_book
+from app.ingestion.chunker import Passage
+from app.model_factory.embeddings.hashing_embedding import HashingEmbedding
+from app.models.db import ContentChunk
 from app.models.schemas.admin_schema import BookView
+from app.repositories.content_repository import ContentRepository
+from app.services.content_service import ContentService
 from app.services.library_service import LibraryService
 from tests.conftest import SAMPLE_BOOK_TITLE, library_for
 
@@ -161,3 +169,62 @@ def test_resume_unfinished_finishes_a_book_a_restart_interrupted(
 
     assert library.resume_unfinished() == 1  # what the API does at start-up
     assert next(b for b in library.list_books() if b.id == queued.id).status == BookStatus.READY
+
+
+def test_resume_unfinished_replaces_passages_a_crashed_run_already_stored(
+    library: LibraryService, container: Container, tmp_path: Path
+) -> None:
+    content = _system_design_book("Notes on Heron", "heron")
+    crashed = LibraryService(container.database, container.content, container.curriculum, tmp_path, _NeverRuns())
+    queued = crashed.submit_upload("book.md", io.BytesIO(content), "Notes on Heron", None)
+    with container.database.session() as session:  # what a run that stopped after storing its passages leaves
+        ContentRepository(session).add_many(
+            [
+                ContentChunk(
+                    book_id=queued.id,
+                    section=passage.section,
+                    ordinal=passage.ordinal,
+                    url=None,
+                    text=passage.text,
+                    text_hash=passage_hash(passage.text),
+                )
+                for passage in _passages(content, tmp_path)
+            ]
+        )
+
+    assert library.resume_unfinished() == 1
+    book = next(b for b in library.list_books() if b.id == queued.id)
+    assert book.status == BookStatus.READY, book.rejection_reason
+    assert book.passage_count == len(_passages(content, tmp_path))
+
+
+def _passages(content: bytes, tmp_path: Path) -> list[Passage]:
+    path = tmp_path / "copy.md"
+    path.write_bytes(content)
+    return read_book(path).passages
+
+
+class _OutageEmbedding(HashingEmbedding):
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        raise ConnectionError("embedding provider unavailable")
+
+
+def test_embedding_outage_leaves_the_book_unfinished_and_resume_finishes_it(
+    library: LibraryService, container: Container, tmp_path: Path
+) -> None:
+    outage = LibraryService(
+        container.database,
+        ContentService(container.database, _OutageEmbedding(384)),
+        container.curriculum,
+        tmp_path,
+        InlineQueue(),
+    )
+    queued = outage.submit_upload(
+        "book.md", io.BytesIO(_system_design_book("Notes on Plover", "plover")), "Notes on Plover", None
+    )
+    book = next(b for b in library.list_books() if b.id == queued.id)
+    assert book.status == BookStatus.PROCESSING  # not rejected: the file was fine, the provider was not
+
+    assert library.resume_unfinished() == 1  # the next start-up, with the provider back
+    book = next(b for b in library.list_books() if b.id == queued.id)
+    assert book.status == BookStatus.READY and book.passage_count > 0

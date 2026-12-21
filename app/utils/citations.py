@@ -32,8 +32,8 @@ def is_grounded(text: str, passages: list[Passage]) -> bool:
 
 
 def cited_numbers(text: str) -> set[str]:
-    """Citation markers in the text, e.g. "see [1] and [3]" -> {"1", "3"}; "[note]" is not a citation."""
-    markers = (part.split("]", 1)[0] for part in text.split("[")[1:] if "]" in part)
+    """Citation markers in the text, e.g. "see [1] and 【3】" -> {"1", "3"}; "[note]" is not a citation."""
+    markers = (part.split("]", 1)[0] for part in normalize_citations(text).split("[")[1:] if "]" in part)
     return {marker for marker in markers if marker.isdigit()}
 
 

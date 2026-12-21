@@ -16,11 +16,11 @@ def normalise_text(text: str) -> str:
 
 
 def title_matches(typed_title: str, book: BookText) -> bool:
-    """The typed title appears in the file's own title or on its first pages."""
+    """The typed title is the file's own title, or a whole line on its first pages (case and punctuation ignored).
+    A whole-line match, not a substring: "Data" must not match "Designing Data-Intensive Applications"."""
     wanted = normalise_text(typed_title)
-    return bool(wanted) and any(
-        wanted in normalise_text(candidate) for candidate in (book.embedded_title or "", book.opening_text)
-    )
+    candidates = [book.embedded_title or "", *book.opening_text.splitlines()]
+    return bool(wanted) and any(wanted == normalise_text(candidate) for candidate in candidates)
 
 
 def title_found_in_file(book: BookText) -> str:

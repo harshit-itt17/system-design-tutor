@@ -21,6 +21,9 @@ class ContentRepository:
     def delete_for_book(self, book_id: int) -> None:
         self._session.execute(delete(ContentChunk).where(ContentChunk.book_id == book_id))
 
+    def count_for_book(self, book_id: int) -> int:
+        return self._session.scalar(select(func.count()).where(ContentChunk.book_id == book_id)) or 0
+
     def missing_embeddings(self, embedding_model: str, limit: int) -> Sequence[ContentChunk]:
         query = select(ContentChunk).where(_needs_embedding(embedding_model)).order_by(ContentChunk.id).limit(limit)
         return self._session.scalars(query).all()

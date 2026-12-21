@@ -38,12 +38,14 @@ class BackgroundQueue:
         return True
 
     def _run(self, key: str, job: Callable[[], object]) -> None:
-        with self._lock:
-            self._waiting.discard(key)
         try:
             job()
         except Exception:  # noqa: BLE001 - one failed job must not stop the worker
             logger.exception("Background job %s failed", key)
+        finally:
+            # Released only when the job ends: a resubmit while it runs is ignored, not queued to run again.
+            with self._lock:
+                self._waiting.discard(key)
 
     def shutdown(self) -> None:
         """Finish the running job, drop the waiting ones (they are re-submitted from the database at start-up)."""

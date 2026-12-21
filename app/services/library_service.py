@@ -132,22 +132,41 @@ class LibraryService:
     # --- the background job ---
 
     def ingest_book(self, book_id: int) -> None:
-        """Validate the book's text, then store and embed its passages. Ends READY or REJECTED, never half-done."""
+        """Validate the book and store its passages, then embed them.
+        A problem with the file rejects the book. A failed embedding (a provider outage) does not: the stored
+        passages stay, the book stays unfinished, and `resume_unfinished` finishes it at the next start-up."""
         path, title = self._start_processing(book_id)
+        if not self._has_passages(book_id) and not self._validate_and_store(book_id, path, title):
+            return
+        path.unlink(missing_ok=True)
+        try:
+            self._content.embed_pending()
+        except Exception:  # noqa: BLE001 - an embedding outage must not reject a valid book, nor stop the worker
+            logger.exception("Embedding book %d failed; it will be retried at the next start-up", book_id)
+            return
+        self._mark_ready(book_id)
+
+    def _validate_and_store(self, book_id: int, path: Path, title: str) -> bool:
+        """True when the passages are stored; otherwise the book is rejected."""
         try:
             book_text = read_book(path)
             reason = self._rejection_reason(title, book_text)
             if reason:
                 self._reject(book_id, reason)
-                return
+                return False
             self._store_passages(book_id, book_text)
-            self._content.embed_pending()
-            self._mark_ready(book_id, len(book_text.passages))
-        except Exception:  # noqa: BLE001 - a broken file or a failed embedding rejects the book, never the worker
-            logger.exception("Processing book %d failed", book_id)
+            return True
+        except Exception:  # noqa: BLE001 - a broken file rejects the book, never the worker
+            logger.exception("Reading book %d failed", book_id)
             self._reject(book_id, "The file could not be processed; check that it opens, then upload it again")
+            return False
         finally:
             path.unlink(missing_ok=True)
+
+    def _has_passages(self, book_id: int) -> bool:
+        """Passages are stored in one transaction, so any passage means an earlier run stored all of them."""
+        with self._database.session() as session:
+            return ContentRepository(session).count_for_book(book_id) > 0
 
     def resume_unfinished(self) -> int:
         """Re-queue books whose job a restart interrupted. Returns how many."""
@@ -215,8 +234,9 @@ class LibraryService:
                 ]
             )
 
-    def _mark_ready(self, book_id: int, passage_count: int) -> None:
+    def _mark_ready(self, book_id: int) -> None:
         with self._database.session() as session:
+            passage_count = ContentRepository(session).count_for_book(book_id)
             book = BookRepository(session).get(book_id)
             if book is not None:
                 book.status = BookStatus.READY

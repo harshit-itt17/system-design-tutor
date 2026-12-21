@@ -30,6 +30,24 @@ def test_background_queue_same_key_waiting_twice_is_queued_once() -> None:
     assert ran == ["first"]
 
 
+def test_background_queue_same_key_submitted_while_it_runs_is_ignored() -> None:
+    queue = BackgroundQueue("test")
+    started, release = threading.Event(), threading.Event()
+    runs: list[str] = []
+
+    def job() -> None:
+        runs.append("run")
+        started.set()
+        release.wait(_WAIT_SECONDS)
+
+    assert queue.submit("book-1", job)
+    assert started.wait(_WAIT_SECONDS)
+    assert not queue.submit("book-1", job)  # still running: not queued to run again
+    release.set()
+    queue.shutdown()
+    assert runs == ["run"]
+
+
 def test_background_queue_failing_job_does_not_stop_the_next_one() -> None:
     queue = BackgroundQueue("test")
     done = threading.Event()

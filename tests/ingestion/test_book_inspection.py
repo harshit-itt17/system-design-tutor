@@ -36,6 +36,13 @@ def test_title_matches_rejects_a_title_not_in_the_file() -> None:
     assert not title_matches("Some Other Book", _book("# Designing Data-Intensive Applications"))
 
 
+def test_title_matches_rejects_a_word_that_is_only_part_of_the_title() -> None:
+    book = _book("# Designing Data-Intensive Applications", embedded_title="Designing Data-Intensive Applications")
+    assert not title_matches("Data", book)
+    assert not title_matches("Applications", book)
+    assert not title_matches("Notes", _book("Notes on Caching"))
+
+
 def test_title_matches_rejects_a_title_without_letters_or_digits() -> None:
     assert not title_matches("---", _book("--- anything"))
 
