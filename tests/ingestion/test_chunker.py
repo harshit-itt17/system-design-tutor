@@ -24,7 +24,7 @@ def test_code_hash_not_heading() -> None:
     assert [section.title for section in split_markdown_sections(markdown)] == ["Shell"]
 
 
-def test_chunk_drops_images() -> None:
+def test_chunk_drops_image_credits() -> None:
     passages = chunk_sections(split_markdown_sections(MARKDOWN))
     text = " ".join(passage.text for passage in passages)
     assert "reads from the cache first" in text
@@ -68,7 +68,7 @@ def test_chunk_overlap() -> None:
     assert first_tail in passages[1].text  # the overlap repeats the end of the previous passage
 
 
-def test_clean_inline() -> None:
+def test_clean_inline_strips_markup() -> None:
     assert clean_inline("See <b>this</b> [guide](http://x)") == "See this guide"
 
 

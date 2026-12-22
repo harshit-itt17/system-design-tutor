@@ -44,6 +44,6 @@ def test_admin_can_access_learner() -> None:
     ensure_can_access_learner(CurrentUser(student_id=1, role=Role.ADMIN), student_id=2)
 
 
-def test_learner_not_admin() -> None:
+def test_learner_denied_admin() -> None:
     with pytest.raises(PermissionDeniedError):
         ensure_admin(CurrentUser(student_id=1, role=Role.LEARNER))

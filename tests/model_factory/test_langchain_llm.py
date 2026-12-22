@@ -13,7 +13,7 @@ from langchain_core.outputs import ChatResult
 from langchain_core.runnables import RunnableLambda
 
 from app.model_factory.llm.base import LlmError
-from app.model_factory.llm.langchain_llm import LangChainLanguageModel, _retry_malformed_tool_calls
+from app.model_factory.llm.langchain_llm import LangChainLanguageModel, _bad_tool_call_as_parse_error
 
 MESSAGES = [{"role": "user", "content": "What is latency?"}]
 
@@ -65,9 +65,9 @@ def _raising(error: Exception) -> RunnableLambda:
 
 def test_bad_tool_call_retried() -> None:
     with pytest.raises(OutputParserException):
-        _retry_malformed_tool_calls(_raising(_groq_bad_request("tool_use_failed"))).invoke(MESSAGES)
+        _bad_tool_call_as_parse_error(_raising(_groq_bad_request("tool_use_failed"))).invoke(MESSAGES)
 
 
 def test_bad_request_stays_error() -> None:
     with pytest.raises(groq.BadRequestError):
-        _retry_malformed_tool_calls(_raising(_groq_bad_request("context_length_exceeded"))).invoke(MESSAGES)
+        _bad_tool_call_as_parse_error(_raising(_groq_bad_request("context_length_exceeded"))).invoke(MESSAGES)
