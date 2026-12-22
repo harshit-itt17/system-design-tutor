@@ -13,18 +13,18 @@ Load balancers distribute incoming requests across a pool of servers to improve 
 """
 
 
-def test_split_markdown_sections_keeps_heading_path() -> None:
+def test_split_keeps_heading_path() -> None:
     titles = [section.title for section in split_markdown_sections(MARKDOWN)]
     assert "Caching > Cache-aside" in titles
     assert "Guide > Load balancing" in titles
 
 
-def test_split_markdown_sections_hash_inside_code_block_is_not_a_heading() -> None:
+def test_code_hash_not_heading() -> None:
     markdown = "# Shell\n\n```\n# this is a comment, not a heading\nrun --fast\n```\n"
     assert [section.title for section in split_markdown_sections(markdown)] == ["Shell"]
 
 
-def test_chunk_sections_drops_attribution_and_image_lines() -> None:
+def test_chunk_drops_images() -> None:
     passages = chunk_sections(split_markdown_sections(MARKDOWN))
     text = " ".join(passage.text for passage in passages)
     assert "reads from the cache first" in text
@@ -32,7 +32,7 @@ def test_chunk_sections_drops_attribution_and_image_lines() -> None:
     assert "images/x.png" not in text
 
 
-def test_teaching_paragraphs_text_after_html_block_is_kept() -> None:
+def test_text_after_html_kept() -> None:
     """An HTML block (a centred image) ends at a blank line; the text after it must not be swallowed."""
     markdown = (
         '<p align="center">\n<img src="cap.png">\n</p>\n\n'
@@ -43,19 +43,19 @@ def test_teaching_paragraphs_text_after_html_block_is_kept() -> None:
     ]
 
 
-def test_teaching_paragraphs_table_is_one_block_of_rows() -> None:
+def test_table_stays_whole() -> None:
     markdown = "| Duration | Downtime |\n|---|---|\n| Per year | 8h 45min 57s |\n| Per month | 43m 49.7s |\n"
     assert teaching_paragraphs(markdown) == ["Duration | Downtime\nPer year | 8h 45min 57s\nPer month | 43m 49.7s"]
 
 
-def test_teaching_paragraphs_inline_formatting_does_not_add_spaces() -> None:
+def test_formatting_adds_no_spaces() -> None:
     markdown = "Generally, you should aim for **maximal throughput** with *acceptable latency*."
     assert teaching_paragraphs(markdown) == [
         "Generally, you should aim for maximal throughput with acceptable latency."
     ]
 
 
-def test_chunk_sections_long_section_is_split_with_overlap() -> None:
+def test_chunk_overlap() -> None:
     sentences = [f"Sentence number {index} explains one more detail about caching." for index in range(40)]
     section_markdown = "# T\n\n" + "\n\n".join(sentences)
 
@@ -68,11 +68,11 @@ def test_chunk_sections_long_section_is_split_with_overlap() -> None:
     assert first_tail in passages[1].text  # the overlap repeats the end of the previous passage
 
 
-def test_clean_inline_strips_links_and_html() -> None:
+def test_clean_inline() -> None:
     assert clean_inline("See <b>this</b> [guide](http://x)") == "See this guide"
 
 
-def test_chunk_sections_repeated_section_title_keeps_ordinals_unique() -> None:
+def test_repeated_titles_unique() -> None:
     paragraph = "Disadvantages: the cache can serve stale data until the entry expires or is invalidated."
     sections = [Section("Cache > Disadvantage(s)", paragraph), Section("Cache > Disadvantage(s)", paragraph)]
 

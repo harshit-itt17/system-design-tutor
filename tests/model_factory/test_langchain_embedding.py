@@ -19,7 +19,7 @@ class UnreachableEmbeddings(Embeddings):
         raise httpx.ConnectError("connection refused")
 
 
-def test_build_embedding_model_openai_compatible_keeps_model_id_format() -> None:
+def test_openai_model_id_kept() -> None:
     settings = Settings(  # type: ignore[call-arg]
         _env_file=None, embedding_provider="gemini", gemini_api_key=SecretStr("k"), embedding_dimensions=256
     )
@@ -28,7 +28,7 @@ def test_build_embedding_model_openai_compatible_keeps_model_id_format() -> None
     assert model.model_id == "gemini:gemini-embedding-001:256"
 
 
-def test_embed_query_provider_failure_becomes_embedding_error() -> None:
+def test_embed_error_wrapped() -> None:
     model = LangChainEmbeddingModel(UnreachableEmbeddings(), "test:unreachable:default")
     with pytest.raises(EmbeddingError, match="connection refused"):
         model.embed_query("caching")

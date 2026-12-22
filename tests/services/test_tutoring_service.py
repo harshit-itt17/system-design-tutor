@@ -19,14 +19,14 @@ def _answer(container: Container, view, correct: bool):  # type: ignore[no-untyp
     return container.tutoring.submit_answer(view.session_id, view.student_id, question.id, choice)
 
 
-def test_start_session_new_learner_is_asked_a_check_question_first(container: Container) -> None:
+def test_starts_with_check_question(container: Container) -> None:
     student = container.learners.create_student("Check-first")
     view = container.tutoring.start_session(student.id)
     assert view.pending_question is not None
     assert "lesson" not in _kinds(view)
 
 
-def test_wrong_answers_lead_to_lessons_and_session_ends(container: Container) -> None:
+def test_wrong_answers_get_lessons(container: Container) -> None:
     student = container.learners.create_student("Struggler")
     view = container.tutoring.start_session(student.id, turn_budget=10)
     while not view.is_finished and view.pending_question:
@@ -38,7 +38,7 @@ def test_wrong_answers_lead_to_lessons_and_session_ends(container: Container) ->
     assert container.tutoring.list_sessions(student.id)[0].is_finished
 
 
-def test_correct_answers_raise_mastery_and_advance_concepts(container: Container) -> None:
+def test_correct_answers_advance(container: Container) -> None:
     student = container.learners.create_student("Fast learner")
     view = container.tutoring.start_session(student.id, turn_budget=8)
     first_concept = view.pending_question.concept_id
@@ -51,7 +51,7 @@ def test_correct_answers_raise_mastery_and_advance_concepts(container: Container
     assert len(concepts_seen) > 1
 
 
-def test_chat_message_mid_session_gets_a_reply_and_keeps_the_question(container: Container) -> None:
+def test_chat_keeps_question(container: Container) -> None:
     student = container.learners.create_student("Curious")
     view = container.tutoring.start_session(student.id)
     question_id = view.pending_question.id
@@ -60,7 +60,7 @@ def test_chat_message_mid_session_gets_a_reply_and_keeps_the_question(container:
     assert view.pending_question is not None and view.pending_question.id == question_id
 
 
-def test_history_long_term_transcript_persists_in_database(container: Container) -> None:
+def test_history_persisted(container: Container) -> None:
     student = container.learners.create_student("Historian")
     view = container.tutoring.start_session(student.id, turn_budget=4)
     view = _answer(container, view, correct=False)
@@ -68,7 +68,7 @@ def test_history_long_term_transcript_persists_in_database(container: Container)
     assert [entry.kind for entry in history] == _kinds(view)
 
 
-def test_submit_answer_for_another_learners_session_is_rejected(container: Container) -> None:
+def test_other_learner_rejected(container: Container) -> None:
     owner = container.learners.create_student("Owner")
     intruder = container.learners.create_student("Intruder")
     view = container.tutoring.start_session(owner.id)
@@ -76,7 +76,7 @@ def test_submit_answer_for_another_learners_session_is_rejected(container: Conta
         container.tutoring.submit_answer(view.session_id, intruder.id, view.pending_question.id, 0)
 
 
-def test_diagnoser_wrong_answer_on_dependent_concept_probes_and_finds_root_gap(container: Container) -> None:
+def test_diagnoser_finds_gap(container: Container) -> None:
     latency = container.curriculum.get_concept_by_key("latency_throughput")
     student = container.learners.create_student("Gap finder")
     view = container.tutoring.start_session(student.id, turn_budget=20)
@@ -94,9 +94,7 @@ def test_diagnoser_wrong_answer_on_dependent_concept_probes_and_finds_root_gap(c
     assert dependent != latency.id
 
 
-def test_start_session_graph_step_timeout_becomes_a_retryable_error(
-    container: Container, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_timeout_is_retryable(container: Container, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.core.exceptions import StepTimeoutError
 
     def stuck(*_: object, **__: object) -> None:

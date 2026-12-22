@@ -3,16 +3,16 @@ import pytest
 from app.services.mastery_model import MasteryModel
 
 
-def test_update_correct_answer_raises_mastery() -> None:
+def test_correct_raises_mastery() -> None:
     model = MasteryModel()
     assert model.update(model.prior, is_correct=True) > model.prior
 
 
-def test_update_wrong_answer_from_high_mastery_lowers_it() -> None:
+def test_wrong_lowers_mastery() -> None:
     assert MasteryModel().update(0.9, is_correct=False) < 0.9
 
 
-def test_update_three_correct_answers_reaches_mastery_threshold() -> None:
+def test_three_correct_masters() -> None:
     model = MasteryModel()
     probability = model.prior
     for _ in range(3):
@@ -22,5 +22,5 @@ def test_update_three_correct_answers_reaches_mastery_threshold() -> None:
 
 @pytest.mark.parametrize("probability", [0.0, 0.2, 0.5, 0.99])
 @pytest.mark.parametrize("is_correct", [True, False])
-def test_update_any_input_stays_a_probability(probability: float, is_correct: bool) -> None:
+def test_mastery_stays_in_range(probability: float, is_correct: bool) -> None:
     assert 0.0 <= MasteryModel().update(probability, is_correct) <= 1.0

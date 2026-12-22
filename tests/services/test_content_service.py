@@ -12,12 +12,12 @@ from app.services.content_service import ContentService
 pytestmark = pytest.mark.integration
 
 
-def test_embed_pending_passages_live_in_the_contextual_vector_space(container: Container) -> None:
+def test_embed_uses_context(container: Container) -> None:
     assert container.content.vector_space.endswith(CONTEXTUAL_VECTOR_SPACE_SUFFIX)
     assert container.content.pending_embeddings() == 0
 
 
-def test_search_topic_finds_passages_by_keyword_when_the_description_matches_none(container: Container) -> None:
+def test_keyword_search_fallback(container: Container) -> None:
     caching = container.curriculum.get_concept_by_key("caching")
     assert caching is not None and caching.keywords
     with container.database.session() as session:  # the description as one keyword query matches no passage
@@ -42,9 +42,7 @@ class _FailingEmbedding(HashingEmbedding):
         return super().embed_documents(texts)
 
 
-def test_embed_pending_provider_failure_keeps_the_vectors_already_written(
-    container: Container, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_embed_failure_keeps_vectors(container: Container, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(content_service, "EMBED_BATCH", 1)
     with container.database.session() as session:  # make two passages need a vector again
         for chunk in ContentRepository(session).missing_embeddings("none", 2):

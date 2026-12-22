@@ -5,7 +5,7 @@ from app.core.background import BackgroundQueue, InlineQueue
 _WAIT_SECONDS = 5
 
 
-def test_background_queue_runs_jobs_in_order_on_a_worker_thread() -> None:
+def test_queue_runs_in_order() -> None:
     queue = BackgroundQueue("test")
     ran: list[str] = []
     done = threading.Event()
@@ -16,7 +16,7 @@ def test_background_queue_runs_jobs_in_order_on_a_worker_thread() -> None:
     assert ran[0].startswith("test") and ran[1] == "b"
 
 
-def test_background_queue_same_key_waiting_twice_is_queued_once() -> None:
+def test_duplicate_key_queued_once() -> None:
     queue = BackgroundQueue("test")
     release, done = threading.Event(), threading.Event()
     ran: list[str] = []
@@ -30,7 +30,7 @@ def test_background_queue_same_key_waiting_twice_is_queued_once() -> None:
     assert ran == ["first"]
 
 
-def test_background_queue_same_key_submitted_while_it_runs_is_ignored() -> None:
+def test_running_key_ignored() -> None:
     queue = BackgroundQueue("test")
     started, release = threading.Event(), threading.Event()
     runs: list[str] = []
@@ -48,7 +48,7 @@ def test_background_queue_same_key_submitted_while_it_runs_is_ignored() -> None:
     assert runs == ["run"]
 
 
-def test_background_queue_failing_job_does_not_stop_the_next_one() -> None:
+def test_failed_job_does_not_block() -> None:
     queue = BackgroundQueue("test")
     done = threading.Event()
     queue.submit("broken", lambda: 1 / 0)
@@ -57,7 +57,7 @@ def test_background_queue_failing_job_does_not_stop_the_next_one() -> None:
     queue.shutdown()
 
 
-def test_background_queue_shutdown_drops_jobs_still_waiting() -> None:
+def test_shutdown_drops_pending() -> None:
     """Waiting book jobs are re-queued from their database status at start-up, so dropping them is safe."""
     queue = BackgroundQueue("test")
     release = threading.Event()
@@ -69,7 +69,7 @@ def test_background_queue_shutdown_drops_jobs_still_waiting() -> None:
     assert ran == []
 
 
-def test_inline_queue_runs_the_job_at_once() -> None:
+def test_inline_queue_runs_now() -> None:
     ran: list[str] = []
     assert InlineQueue().submit("x", lambda: ran.append("x"))
     assert ran == ["x"]

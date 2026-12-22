@@ -13,7 +13,7 @@ from langchain_core.outputs import ChatResult
 from langchain_core.runnables import RunnableLambda
 
 from app.model_factory.llm.base import LlmError
-from app.model_factory.llm.langchain_llm import LangChainLanguageModel, _malformed_tool_call_is_invalid_output
+from app.model_factory.llm.langchain_llm import LangChainLanguageModel, _retry_malformed_tool_calls
 
 MESSAGES = [{"role": "user", "content": "What is latency?"}]
 
@@ -37,16 +37,16 @@ def _replying(text: str) -> GenericFakeChatModel:
     return GenericFakeChatModel(messages=iter([AIMessage(content=text)]))
 
 
-def test_complete_returns_the_model_text() -> None:
+def test_complete_returns_text() -> None:
     assert LangChainLanguageModel(_replying("Time per action.")).complete(MESSAGES) == "Time per action."
 
 
-def test_complete_provider_failure_becomes_llm_error() -> None:
+def test_provider_error_wrapped() -> None:
     with pytest.raises(LlmError, match="ConnectError"):
         LangChainLanguageModel(UnreachableChatModel()).complete(MESSAGES)
 
 
-def test_complete_primary_down_falls_back_to_second_provider() -> None:
+def test_fallback_provider_used() -> None:
     llm = LangChainLanguageModel(UnreachableChatModel(), fallback=_replying("From the fallback model."))
     assert llm.complete(MESSAGES) == "From the fallback model."
 
@@ -63,11 +63,11 @@ def _raising(error: Exception) -> RunnableLambda:
     return RunnableLambda(fail)
 
 
-def test_malformed_tool_call_becomes_invalid_output_so_it_is_retried() -> None:
+def test_bad_tool_call_retried() -> None:
     with pytest.raises(OutputParserException):
-        _malformed_tool_call_is_invalid_output(_raising(_groq_bad_request("tool_use_failed"))).invoke(MESSAGES)
+        _retry_malformed_tool_calls(_raising(_groq_bad_request("tool_use_failed"))).invoke(MESSAGES)
 
 
-def test_other_bad_request_is_left_as_a_provider_error() -> None:
+def test_bad_request_stays_error() -> None:
     with pytest.raises(groq.BadRequestError):
-        _malformed_tool_call_is_invalid_output(_raising(_groq_bad_request("context_length_exceeded"))).invoke(MESSAGES)
+        _retry_malformed_tool_calls(_raising(_groq_bad_request("context_length_exceeded"))).invoke(MESSAGES)

@@ -117,7 +117,7 @@ class QuestionDraft(BaseModel):
         return options
 
     @model_validator(mode="after")
-    def wrong_options_name_a_misconception(self) -> "QuestionDraft":
+    def require_misconceptions(self) -> "QuestionDraft":
         for index, option in enumerate(self.options):
             if index != self.correct_index and not (option.misconception or "").strip():
                 raise ValueError("every wrong option must name the misconception it reveals")

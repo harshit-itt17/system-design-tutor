@@ -23,13 +23,13 @@ def _draft(**changes: object) -> dict[str, object]:
     return draft
 
 
-def test_question_draft_valid_draft_is_accepted() -> None:
+def test_valid_draft_accepted() -> None:
     draft = QuestionDraft.model_validate(_draft())
     assert draft.difficulty == Difficulty.EASY
     assert isinstance(draft.options[1], QuestionOption)
 
 
-def test_question_draft_wrong_option_without_misconception_is_rejected() -> None:
+def test_misconception_required() -> None:
     options = _draft()["options"]
     assert isinstance(options, list)
     options[2] = {"text": "The request fails"}
@@ -37,12 +37,12 @@ def test_question_draft_wrong_option_without_misconception_is_rejected() -> None
         QuestionDraft.model_validate(_draft(options=options))
 
 
-def test_question_draft_unknown_difficulty_is_rejected() -> None:
+def test_unknown_difficulty_rejected() -> None:
     with pytest.raises(ValidationError):
         QuestionDraft.model_validate(_draft(difficulty="trivial"))
 
 
-def test_question_draft_repeated_options_are_rejected() -> None:
+def test_repeated_options_rejected() -> None:
     options = _draft()["options"]
     assert isinstance(options, list)
     options[3] = {"text": "The request fails", "misconception": "Duplicate"}

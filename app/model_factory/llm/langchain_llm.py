@@ -67,7 +67,7 @@ class LangChainLanguageModel(LanguageModel):
     ) -> SchemaT:
         chain = self._with_fallback(
             lambda model: (
-                _malformed_tool_call_is_invalid_output(
+                _retry_malformed_tool_calls(
                     _budgeted(model, max_tokens).with_structured_output(schema, include_raw=True)
                 )
                 | RunnableLambda(_require_parsed)
@@ -136,7 +136,7 @@ _MALFORMED_TOOL_CALL_CODE = "tool_use_failed"
 """Groq's 400 when the model wrote tool-call arguments that are not valid JSON: a bad reply, not a bad request."""
 
 
-def _malformed_tool_call_is_invalid_output(structured: Runnable[Any, Any]) -> Runnable[Any, Any]:
+def _retry_malformed_tool_calls(structured: Runnable[Any, Any]) -> Runnable[Any, Any]:
     """Report a malformed tool call as invalid output, so it is asked again like any reply that misses the schema."""
 
     def invoke(messages: Any, config: RunnableConfig) -> Any:

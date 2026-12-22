@@ -53,9 +53,7 @@ def _upload(library: LibraryService, title: str, content: bytes, name: str = "bo
     return next(book for book in library.list_books() if book.id == queued.id)
 
 
-def test_upload_valid_book_becomes_ready_and_its_passages_are_cited(
-    library: LibraryService, container: Container
-) -> None:
+def test_valid_book_ready(library: LibraryService, container: Container) -> None:
     book = _upload(
         library, "Notes on the Orchard Service", _system_design_book("Notes on the Orchard Service", "orchard")
     )
@@ -65,14 +63,14 @@ def test_upload_valid_book_becomes_ready_and_its_passages_are_cited(
     assert any(passage.source == "Notes on the Orchard Service" for passage in passages)
 
 
-def test_upload_title_not_in_the_file_is_rejected_with_the_files_own_title(library: LibraryService) -> None:
+def test_wrong_title_rejected(library: LibraryService) -> None:
     book = _upload(library, "A Completely Different Title", _system_design_book("Notes on Kestrel", "kestrel"))
 
     assert book.status == BookStatus.REJECTED
     assert book.rejection_reason and "Notes on Kestrel" in book.rejection_reason
 
 
-def test_upload_book_not_about_system_design_is_rejected(library: LibraryService) -> None:
+def test_off_topic_rejected(library: LibraryService) -> None:
     novel = b"# A Quiet Harbour\n## One\nThe boats came home at dusk and the gulls followed them across the bay.\n"
     book = _upload(library, "A Quiet Harbour", novel)
 
@@ -80,7 +78,7 @@ def test_upload_book_not_about_system_design_is_rejected(library: LibraryService
     assert book.rejection_reason and "Not a system design book" in book.rejection_reason
 
 
-def test_upload_same_book_under_another_title_is_rejected(library: LibraryService) -> None:
+def test_renamed_copy_rejected(library: LibraryService) -> None:
     body = _system_design_book("Notes on Heron", "heron")
     assert _upload(library, "Notes on Heron", body).status == BookStatus.READY
 
@@ -91,7 +89,7 @@ def test_upload_same_book_under_another_title_is_rejected(library: LibraryServic
     assert book.rejection_reason and "Notes on Heron" in book.rejection_reason
 
 
-def test_upload_exactly_the_same_file_again_is_409(library: LibraryService) -> None:
+def test_same_file_is_409(library: LibraryService) -> None:
     body = _system_design_book("Notes on Wren", "wren")
     _upload(library, "Notes on Wren", body)
 
@@ -99,14 +97,14 @@ def test_upload_exactly_the_same_file_again_is_409(library: LibraryService) -> N
         _upload(library, "Another title for Wren", body)
 
 
-def test_upload_same_title_as_a_loaded_book_is_409(library: LibraryService) -> None:
+def test_same_title_is_409(library: LibraryService) -> None:
     _upload(library, "Notes on Plover", _system_design_book("Notes on Plover", "plover"))
 
     with pytest.raises(ConflictError, match="title"):
         _upload(library, "notes  on PLOVER!", _system_design_book("Notes on Plover", "plover two"))
 
 
-def test_upload_beyond_the_book_limit_is_409_until_one_is_removed(library: LibraryService) -> None:
+def test_book_limit_is_409(library: LibraryService) -> None:
     uploaded = [
         _upload(library, f"Notes on Bird {n}", _system_design_book(f"Notes on Bird {n}", f"bird {n}"))
         for n in range(MAX_BOOKS - 1)  # the shared sample book is already in the library
@@ -122,7 +120,7 @@ def test_upload_beyond_the_book_limit_is_409_until_one_is_removed(library: Libra
     )
 
 
-def test_rejected_upload_takes_no_slot_and_its_title_can_be_used_again(library: LibraryService) -> None:
+def test_rejected_frees_slot(library: LibraryService) -> None:
     slots = library.free_slots()
     rejected = _upload(library, "Notes on Swift", b"# Notes on Swift\n## One\nA swift flies over the sea at dawn.\n")
     assert rejected.status == BookStatus.REJECTED and library.free_slots() == slots
@@ -131,14 +129,12 @@ def test_rejected_upload_takes_no_slot_and_its_title_can_be_used_again(library: 
 
 
 @pytest.mark.parametrize(("name", "content", "error"), [("b.exe", b"MZ", "Unsupported"), ("b.md", b"", "empty")])
-def test_upload_wrong_type_or_empty_file_is_refused(
-    library: LibraryService, name: str, content: bytes, error: str
-) -> None:
+def test_bad_file_refused(library: LibraryService, name: str, content: bytes, error: str) -> None:
     with pytest.raises(ValidationError, match=error):
         _upload(library, "Notes on Nothing", content, name=name)
 
 
-def test_remove_deletes_the_books_passages(library: LibraryService, container: Container) -> None:
+def test_remove_deletes_passages(library: LibraryService, container: Container) -> None:
     book = _upload(library, "Notes on the Osprey Service", _system_design_book("Notes on the Osprey Service", "osprey"))
     library.remove(book.id)
 
@@ -158,9 +154,7 @@ class _NeverRuns:
         """Nothing to stop."""
 
 
-def test_resume_unfinished_finishes_a_book_a_restart_interrupted(
-    library: LibraryService, container: Container, tmp_path: Path
-) -> None:
+def test_resume_interrupted_book(library: LibraryService, container: Container, tmp_path: Path) -> None:
     crashed = LibraryService(container.database, container.content, container.curriculum, tmp_path, _NeverRuns())
     queued = crashed.submit_upload(
         "book.md", io.BytesIO(_system_design_book("Notes on Tern", "tern")), "Notes on Tern", None
@@ -171,9 +165,7 @@ def test_resume_unfinished_finishes_a_book_a_restart_interrupted(
     assert next(b for b in library.list_books() if b.id == queued.id).status == BookStatus.READY
 
 
-def test_resume_unfinished_replaces_passages_a_crashed_run_already_stored(
-    library: LibraryService, container: Container, tmp_path: Path
-) -> None:
+def test_resume_replaces_passages(library: LibraryService, container: Container, tmp_path: Path) -> None:
     content = _system_design_book("Notes on Heron", "heron")
     crashed = LibraryService(container.database, container.content, container.curriculum, tmp_path, _NeverRuns())
     queued = crashed.submit_upload("book.md", io.BytesIO(content), "Notes on Heron", None)
@@ -209,9 +201,7 @@ class _OutageEmbedding(HashingEmbedding):
         raise ConnectionError("embedding provider unavailable")
 
 
-def test_embedding_outage_leaves_the_book_unfinished_and_resume_finishes_it(
-    library: LibraryService, container: Container, tmp_path: Path
-) -> None:
+def test_outage_then_resume(library: LibraryService, container: Container, tmp_path: Path) -> None:
     outage = LibraryService(
         container.database,
         ContentService(container.database, _OutageEmbedding(384)),

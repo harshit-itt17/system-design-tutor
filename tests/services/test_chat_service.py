@@ -21,7 +21,7 @@ def _numbered_reply(messages: list[ChatMessage]) -> str:
     return f"Reply number {sum(1 for m in messages if m['role'] == 'assistant') + 1} [1]"
 
 
-def test_send_message_second_reply_sees_first_exchange_in_history(container: Container) -> None:
+def test_reply_uses_history(container: Container) -> None:
     llm = ScriptedLlm(_numbered_reply)
     chat = _chat_service(container, llm)
     student = container.learners.create_student("Chatty")
@@ -38,7 +38,7 @@ def test_send_message_second_reply_sees_first_exchange_in_history(container: Con
     assert view.messages[-1].citations
 
 
-def test_send_message_first_message_becomes_title(container: Container) -> None:
+def test_first_message_is_title(container: Container) -> None:
     chat = _chat_service(container, ScriptedLlm(_numbered_reply))
     student = container.learners.create_student("Titled")
     conversation = chat.start_conversation(student.id)
@@ -50,7 +50,7 @@ def test_send_message_first_message_becomes_title(container: Container) -> None:
     assert [c.title for c in chat.list_conversations(student.id)] == [view.title]
 
 
-def test_send_message_llm_down_falls_back_to_cited_source(container: Container) -> None:
+def test_llm_down_cites_sources(container: Container) -> None:
     def unavailable(_: list[ChatMessage]) -> str:
         raise LlmUnavailableError("down")
 
@@ -64,7 +64,7 @@ def test_send_message_llm_down_falls_back_to_cited_source(container: Container) 
     assert view.messages[-1].citations
 
 
-def test_get_conversation_of_another_learner_raises_not_found(container: Container) -> None:
+def test_other_learner_not_found(container: Container) -> None:
     chat = _chat_service(container, ScriptedLlm(_numbered_reply))
     owner = container.learners.create_student("Owner")
     intruder = container.learners.create_student("Intruder")
@@ -76,13 +76,13 @@ def test_get_conversation_of_another_learner_raises_not_found(container: Contain
         chat.send_message(conversation.id, intruder.id, "Let me in")
 
 
-def test_start_conversation_unknown_learner_raises_not_found(container: Container) -> None:
+def test_unknown_learner_not_found(container: Container) -> None:
     chat = _chat_service(container, ScriptedLlm(_numbered_reply))
     with pytest.raises(NotFoundError):
         chat.start_conversation(987654)
 
 
-def test_start_stream_pieces_join_into_the_stored_reply(container: Container) -> None:
+def test_stream_saves_reply(container: Container) -> None:
     chat = _chat_service(container, ScriptedLlm(lambda _: "Leaders replicate writes to followers [1]."))
     student = container.learners.create_student("Streamer")
     conversation = chat.start_conversation(student.id)
@@ -96,7 +96,7 @@ def test_start_stream_pieces_join_into_the_stored_reply(container: Container) ->
     assert done.conversation.messages[-1].content == "".join(tokens) == "Leaders replicate writes to followers [1]."
 
 
-def test_start_stream_other_learners_conversation_fails_before_streaming(container: Container) -> None:
+def test_stream_other_learner_fails(container: Container) -> None:
     chat = _chat_service(container, ScriptedLlm(lambda _: "never sent"))
     owner = container.learners.create_student("StreamOwner")
     intruder = container.learners.create_student("StreamIntruder")

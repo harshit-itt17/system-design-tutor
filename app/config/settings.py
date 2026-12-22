@@ -90,7 +90,7 @@ class Settings(BaseSettings):
         return bool(self.langfuse_public_key and self.langfuse_secret_key)
 
     @model_validator(mode="after")
-    def reject_default_secrets_in_production(self) -> "Settings":
+    def reject_default_jwt_secret(self) -> "Settings":
         is_default_secret = "change-me" in self.jwt_secret_key.get_secret_value()
         if self.is_production and is_default_secret:
             raise ValueError("Set JWT_SECRET_KEY to a long random value in production")
