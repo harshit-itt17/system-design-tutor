@@ -52,13 +52,15 @@ OFFLINE_LESSON_EXCERPTS = 3
 SESSIONS_LIST_LIMIT = 50
 GROUNDED_PARAGRAPH_MIN_CHARS = 80
 """Paragraphs at least this long must cite a provided passage for a lesson to count as grounded."""
+SELF_CHECK_LABEL = "Check yourself:"
+"""Starts the question that closes every lesson; it tests the learner, so it needs no citation."""
 SESSION_CHAT_PASSAGES = 3
 """Passages retrieved to answer a learner's chat message during a session."""
 GRAPH_RECURSION_LIMIT = 100
 """Most graph steps one learner action may take before LangGraph stops it (guards against routing loops)."""
 GRAPH_STEP_TIMEOUT_SECONDS = 300.0
+"""Longest one graph step may run (a step can make a few LLM calls, each with its own timeout and retries)."""
 GRAPH_DB_RETRY_ATTEMPTS = 3
 """A graph step that hits a transient database error (a dropped connection) is retried this many times."""
-"""Longest one graph step may run (a step can make a few LLM calls, each with its own timeout and retries)."""
 PATH_ENTRY_MAX_CHARS = 200
 """Length of each Planner/Diagnoser decision kept in a session's path for review."""
