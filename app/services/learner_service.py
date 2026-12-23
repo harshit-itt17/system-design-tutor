@@ -55,7 +55,7 @@ class LearnerService:
         with self._database.session() as session:
             return list(LearnerRepository(session).list_students())
 
-    def update_teaching_style(self, student_id: int, teaching_style: TeachingStyle) -> Student:
+    def set_teaching_style(self, student_id: int, teaching_style: TeachingStyle) -> Student:
         with self._database.session() as session:
             student = LearnerRepository(session).get(student_id)
             if student is None:

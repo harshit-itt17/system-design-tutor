@@ -4,7 +4,7 @@ from app.models.schemas.tutor_schema import Passage
 from tests.fakes import ScriptedLlm
 
 
-def test_follow_up_adds_last_question() -> None:
+def test_follow_up_adds_prior() -> None:
     history = [
         {"role": "user", "content": "What is consistent hashing?"},
         {"role": "assistant", "content": "It maps keys onto a ring [1]."},
@@ -49,7 +49,7 @@ def test_follow_up_is_rewritten() -> None:
     assert result.search_query == "leader failover in leader-based replication"
 
 
-def test_first_message_not_rewritten() -> None:
+def test_first_message_kept() -> None:
     llm = ScriptedLlm(lambda _: "Replication keeps copies of data on several machines [1].")
     content = _RecordingContent()
     _agent(llm, content).reply(1, [], "What is replication?")
@@ -69,7 +69,7 @@ def test_rewrite_down_uses_history() -> None:
     assert "[1]" in result.text  # the offline reply still cites the source
 
 
-def test_uncited_reply_not_grounded() -> None:
+def test_uncited_not_grounded() -> None:
     uncited = "Failover promotes a follower to leader, and clients must be redirected to the new leader quickly."
     result = _agent(ScriptedLlm(lambda _: uncited), _RecordingContent()).reply(1, [], "What is failover?")
 

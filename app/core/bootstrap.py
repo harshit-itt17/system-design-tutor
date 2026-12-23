@@ -7,12 +7,12 @@ from app.core.database import Database
 from app.model_factory.embeddings.factory import build_embedding_model
 from app.model_factory.llm.factory import build_llm
 from app.services.tracing import configure_tracing
-from app.utils.checkpointer import GraphPersistence, build_graph_persistence
+from app.utils.checkpointer import GraphPersistence, build_checkpointer
 
 
 def bootstrap(settings: Settings) -> tuple[Container, GraphPersistence]:
     configure_tracing(settings)
-    persistence = build_graph_persistence(settings.database_url)
+    persistence = build_checkpointer(settings.database_url)
     container = build_container(
         settings=settings,
         database=Database(settings.database_url),

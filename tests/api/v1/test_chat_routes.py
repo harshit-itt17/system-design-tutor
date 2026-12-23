@@ -31,7 +31,7 @@ def test_empty_message_rejected(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_other_learner_chat_hidden(client: TestClient) -> None:
+def test_stranger_chat_hidden(client: TestClient) -> None:
     owner_headers, owner = sign_in(client, "chatowner")
     conversation = client.post(f"/api/v1/learners/{owner['id']}/conversations", headers=owner_headers).json()
 
@@ -60,7 +60,7 @@ def test_stream_tokens_then_done(client: TestClient) -> None:
     assert '"role":"tutor"' in frames[-1]
 
 
-def test_stream_unknown_chat_is_404(client: TestClient) -> None:
+def test_stream_unknown_is_404(client: TestClient) -> None:
     headers, learner = sign_in(client, "ssestranger")
     url = f"/api/v1/learners/{learner['id']}/conversations/987654/messages/stream"
     assert client.post(url, json={"text": "Hello?"}, headers=headers).status_code == 404

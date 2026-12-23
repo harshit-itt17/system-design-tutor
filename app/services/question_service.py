@@ -20,7 +20,7 @@ class QuestionService:
     ) -> tuple[QuestionView, int] | None:
         """The approved question this learner has seen least (with how often they saw it)."""
         with self._database.session() as session:
-            rows = QuestionRepository(session).least_seen_for_student(concept_id, student_id, exclude_ids, limit=1)
+            rows = QuestionRepository(session).least_seen(concept_id, student_id, exclude_ids, limit=1)
             return (to_view(rows[0][0]), rows[0][1]) if rows else None
 
     def get_question(self, question_id: int) -> QuestionView:

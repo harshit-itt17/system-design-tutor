@@ -37,7 +37,7 @@ class QuestionRepository:
             query = query.where(Question.id.not_in(exclude_ids))
         return int(self._session.scalar(query) or 0)
 
-    def least_seen_for_student(
+    def least_seen(
         self, concept_id: int, student_id: int, exclude_ids: Sequence[int], limit: int
     ) -> Sequence[tuple[Question, int]]:
         """Approved questions, fewest past attempts by this student first."""

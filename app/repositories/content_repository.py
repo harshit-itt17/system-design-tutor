@@ -28,7 +28,7 @@ class ContentRepository:
         query = select(ContentChunk).where(_needs_embedding(embedding_model)).order_by(ContentChunk.id).limit(limit)
         return self._session.scalars(query).all()
 
-    def count_missing_embeddings(self, embedding_model: str) -> int:
+    def count_unembedded(self, embedding_model: str) -> int:
         return int(
             self._session.scalar(
                 select(func.count()).select_from(ContentChunk).where(_needs_embedding(embedding_model))
@@ -36,7 +36,7 @@ class ContentRepository:
             or 0
         )
 
-    def matching_passages_by_book(self, text_hashes: Sequence[str]) -> dict[int, int]:
+    def passages_by_book(self, text_hashes: Sequence[str]) -> dict[int, int]:
         """For each ready book: how many of these passage hashes it also contains."""
         rows = self._session.execute(
             select(ContentChunk.book_id, func.count(func.distinct(ContentChunk.text_hash)))

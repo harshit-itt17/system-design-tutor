@@ -41,7 +41,7 @@ class AuthService:
         self._throttle.reset(username)
         return create_access_token(self._settings, student.id, student.role)
 
-    def ensure_bootstrap_admin(self) -> None:
+    def create_admin_once(self) -> None:
         """Create the configured admin account once, so a fresh install can be administered."""
         password = self._settings.bootstrap_admin_password
         username = self._settings.bootstrap_admin_username

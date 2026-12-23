@@ -19,7 +19,7 @@ def _book(opening: str, embedded_title: str | None = None) -> BookText:
     return BookText(passages=[], embedded_title=embedded_title, opening_text=opening)
 
 
-def test_normalise_ignores_formatting() -> None:
+def test_normalise_strips_format() -> None:
     assert normalise_text("  Designing Data-Intensive   Applications!") == "designing data intensive applications"
 
 

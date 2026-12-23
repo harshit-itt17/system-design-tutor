@@ -2,10 +2,10 @@ import pytest
 
 from app.ingestion.chunker import Passage, Section
 from app.ingestion.teaching_text import (
-    is_non_teaching_section,
+    is_skipped_section,
     is_teaching_passage,
+    strip_references,
     teaching_sections,
-    without_reference_list,
 )
 
 PROSE_WITH_CITATIONS = "Leaders send writes to followers [12]. As shown in [13, 14], lag can grow."
@@ -22,21 +22,21 @@ def _passage(text: str) -> Passage:
 
 @pytest.mark.parametrize("title", ["Table of Contents", "CONTENTS", "Copyright", "Index", "table-of-contents"])
 def test_front_matter_skipped(title: str) -> None:
-    assert is_non_teaching_section(title)
+    assert is_skipped_section(title)
 
 
 @pytest.mark.parametrize("title", ["Chapter 5. Replication", "About this Book", "Indexes and B-trees"])
 def test_chapters_are_kept(title: str) -> None:
-    assert not is_non_teaching_section(title)
+    assert not is_skipped_section(title)
 
 
 def test_refs_cut_at_heading() -> None:
     chapter = f"Summary: replication keeps copies. References {REFERENCE_LIST}"
-    assert without_reference_list(chapter) == "Summary: replication keeps copies. "
+    assert strip_references(chapter) == "Summary: replication keeps copies. "
 
 
 def test_text_without_refs_kept() -> None:
-    assert without_reference_list(PROSE_WITH_CITATIONS) == PROSE_WITH_CITATIONS
+    assert strip_references(PROSE_WITH_CITATIONS) == PROSE_WITH_CITATIONS
 
 
 def test_toc_and_refs_dropped() -> None:

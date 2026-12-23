@@ -6,7 +6,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth.auth_handler import AuthenticationError, decode_access_token
-from app.auth.permissions import CurrentUser, ensure_admin, ensure_can_access_learner
+from app.auth.permissions import CurrentUser, check_learner_access, ensure_admin
 from app.constants.auth import Role
 from app.core.container import Container
 from app.services.auth_service import AuthService
@@ -43,7 +43,7 @@ CurrentUserDep = Annotated[CurrentUser, Depends(get_current_user)]
 
 def learner_access(student_id: int, user: CurrentUserDep) -> int:
     """Path dependency: the learner id, once the caller is allowed to see that learner."""
-    ensure_can_access_learner(user, student_id)
+    check_learner_access(user, student_id)
     return student_id
 
 

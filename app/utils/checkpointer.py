@@ -19,7 +19,7 @@ class GraphPersistence:
         self.pool.close()
 
 
-def build_graph_persistence(database_url: str, max_connections: int = DB_POOL_MAX_CONNECTIONS) -> GraphPersistence:
+def build_checkpointer(database_url: str, max_connections: int = DB_POOL_MAX_CONNECTIONS) -> GraphPersistence:
     pool = ConnectionPool(
         conninfo=to_libpq_url(database_url),
         max_size=max_connections,

@@ -42,7 +42,7 @@ class _FailingEmbedding(HashingEmbedding):
         return super().embed_documents(texts)
 
 
-def test_embed_failure_keeps_vectors(container: Container, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_failure_keeps_vectors(container: Container, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(content_service, "EMBED_BATCH", 1)
     with container.database.session() as session:  # make two passages need a vector again
         for chunk in ContentRepository(session).missing_embeddings("none", 2):

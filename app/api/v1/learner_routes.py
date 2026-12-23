@@ -19,7 +19,7 @@ def get_learner(student_id: LearnerIdDep, container: ContainerDep) -> LearnerRes
 
 @router.patch("/{student_id}")
 def update_learner(student_id: LearnerIdDep, request: UpdateLearnerRequest, container: ContainerDep) -> LearnerResponse:
-    return LearnerResponse.model_validate(container.learners.update_teaching_style(student_id, request.teaching_style))
+    return LearnerResponse.model_validate(container.learners.set_teaching_style(student_id, request.teaching_style))
 
 
 @router.get("/{student_id}/mastery")

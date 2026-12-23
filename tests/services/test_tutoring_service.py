@@ -19,7 +19,7 @@ def _answer(container: Container, view, correct: bool):  # type: ignore[no-untyp
     return container.tutoring.submit_answer(view.session_id, view.student_id, question.id, choice)
 
 
-def test_starts_with_check_question(container: Container) -> None:
+def test_starts_with_check(container: Container) -> None:
     student = container.learners.create_student("Check-first")
     view = container.tutoring.start_session(student.id)
     assert view.pending_question is not None

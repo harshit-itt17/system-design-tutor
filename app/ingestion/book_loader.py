@@ -6,7 +6,7 @@ from typing import Any
 
 from app.constants.content import MIN_PDF_PAGE_CHARS, TITLE_SEARCH_PDF_PAGES, TITLE_SEARCH_TEXT_CHARS
 from app.core.exceptions import ValidationError
-from app.ingestion.chunker import Passage, Section, chunk_sections, split_markdown_sections
+from app.ingestion.chunker import Passage, Section, chunk_sections, split_sections
 from app.ingestion.teaching_text import is_teaching_passage, teaching_sections
 from app.utils.logger import get_logger
 
@@ -33,7 +33,7 @@ def read_book(path: Path) -> BookText:
     if suffix == ".pdf":
         return _read_pdf(path)
     text = path.read_text(encoding="utf-8", errors="replace")
-    sections = split_markdown_sections(text) if suffix == ".md" else [Section(path.stem, text)]
+    sections = split_sections(text) if suffix == ".md" else [Section(path.stem, text)]
     return BookText(_teaching_passages(sections), embedded_title=None, opening_text=text[:TITLE_SEARCH_TEXT_CHARS])
 
 

@@ -86,7 +86,7 @@ def _generated(container: Container, status: QuestionStatus) -> list[Any]:
     ]
 
 
-def test_generated_questions_pending(container: Container, caching_id: int) -> None:
+def test_generated_are_pending(container: Container, caching_id: int) -> None:
     created = _quizzer(container, _question_writer()).generate_questions(caching_id, 2)
 
     pending = _generated(container, QuestionStatus.PENDING)
@@ -94,7 +94,7 @@ def test_generated_questions_pending(container: Container, caching_id: int) -> N
     assert all(q.difficulty == Difficulty.MEDIUM and q.citation for q in pending)
 
 
-def test_only_approved_questions_asked(container: Container, caching_id: int) -> None:
+def test_only_approved_asked(container: Container, caching_id: int) -> None:
     _quizzer(container, _question_writer()).generate_questions(caching_id, 1)
     question = _generated(container, QuestionStatus.PENDING)[0]
     approved_ids = {q.id for q in container.questions.list_questions(caching_id)}
@@ -116,7 +116,7 @@ def test_offline_generates_nothing(container: Container, caching_id: int) -> Non
     assert _quizzer(container, OfflineLlm()).generate_questions(caching_id, 2) == 0
 
 
-def test_low_bank_queues_generation(container: Container, caching_id: int) -> None:
+def test_low_bank_tops_up(container: Container, caching_id: int) -> None:
     queue = _RecordingQueue()
     student = container.learners.create_student("Bank checker")
     approved = [q.id for q in container.questions.list_questions(caching_id)]

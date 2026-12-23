@@ -39,7 +39,7 @@ def test_missing_token_is_401(client: TestClient) -> None:
     assert client.get("/api/v1/learners").status_code == 401
 
 
-def test_learner_only_reaches_own_data(client: TestClient) -> None:
+def test_learner_sees_own_data(client: TestClient) -> None:
     headers, me = sign_in(client, "bea")
     assert me["role"] == "learner"
     assert client.get(f"/api/v1/learners/{me['id']}/mastery", headers=headers).status_code == 200
@@ -47,7 +47,7 @@ def test_learner_only_reaches_own_data(client: TestClient) -> None:
     assert client.get(f"/api/v1/learners/{me['id'] + 1000}/mastery", headers=headers).status_code == 403
 
 
-def test_bootstrap_admin_can_sign_in(client: TestClient) -> None:
+def test_admin_can_sign_in(client: TestClient) -> None:
     assert client.get("/api/v1/admin/curriculum", headers=sign_in_admin(client)).status_code == 200
 
 
@@ -138,7 +138,7 @@ def test_learner_cannot_edit_books(client: TestClient) -> None:
     assert client.delete("/api/v1/admin/books/1", headers=headers).status_code == 403
 
 
-def test_remove_unknown_book_is_404(client: TestClient) -> None:
+def test_remove_unknown_is_404(client: TestClient) -> None:
     assert client.delete("/api/v1/admin/books/999999", headers=sign_in_admin(client)).status_code == 404
 
 
@@ -148,7 +148,7 @@ def test_question_shows_difficulty(client: TestClient) -> None:
     assert view["pending_question"]["difficulty"] in {"easy", "medium", "hard"}
 
 
-def test_concepts_lists_all_topics(client: TestClient) -> None:
+def test_lists_all_topics(client: TestClient) -> None:
     headers, _ = sign_in(client, "topiclearner")
     concepts = client.get("/api/v1/concepts", headers=headers).json()
     assert len(concepts) == 10

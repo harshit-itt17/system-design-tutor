@@ -43,7 +43,7 @@ def _state(**overrides: Any) -> dict[str, Any]:
     return {"student_id": 1, "turn": 0, "turn_budget": 20, **overrides}
 
 
-def test_new_learner_quizzed_on_root() -> None:
+def test_new_learner_gets_root() -> None:
     update = _planner({}).run(_state())  # type: ignore[arg-type]
     assert update["quiz_concept_id"] == 1
     assert update["next_action"] == PlannerAction.PRACTISE

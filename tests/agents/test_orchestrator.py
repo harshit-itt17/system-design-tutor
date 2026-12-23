@@ -5,7 +5,7 @@ from app.agents.orchestrator import Orchestrator
 
 
 @pytest.mark.parametrize(("action", "expected"), [("finish", o.WRAP_UP), ("teach", o.CONTENT), ("practise", o.QUIZZER)])
-def test_planner_action_picks_agent(action: str, expected: str) -> None:
+def test_action_picks_agent(action: str, expected: str) -> None:
     assert Orchestrator.route_after_planner({"next_action": action}) == expected
 
 

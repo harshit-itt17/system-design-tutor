@@ -157,9 +157,7 @@ class QuizzerAgent(BaseAgent):
             if evidence is None:
                 logger.info("Generated question for %s cites a passage it was not given; dropped", concept.key)
                 continue
-            if self._questions.add_generated(
-                concept_id, _known_prerequisites_only(draft, prerequisite_keys), evidence.citation
-            ):
+            if self._questions.add_generated(concept_id, _filter_prereqs(draft, prerequisite_keys), evidence.citation):
                 created += 1
         logger.info("Generated %d question(s) for %s, waiting for review", created, concept.key)
         return created
@@ -189,7 +187,7 @@ class QuizzerAgent(BaseAgent):
         self.request_questions(concept_id, QUESTIONS_PER_GENERATION)
 
 
-def _known_prerequisites_only(draft: QuestionDraft, prerequisite_keys: set[str]) -> QuestionDraft:
+def _filter_prereqs(draft: QuestionDraft, prerequisite_keys: set[str]) -> QuestionDraft:
     """The Diagnoser follows signals_concept_key, so a key that is not a real prerequisite is dropped."""
     options = [
         (

@@ -43,7 +43,7 @@ class PlannerAgent(BaseAgent):
         ]
         messages = []
         if not stack:
-            next_concept = self._next_frontier_concept(mastery, question_counts)
+            next_concept = self._next_concept(mastery, question_counts)
             if next_concept is None:
                 return self._finish("You have mastered every concept available to you right now. Excellent!")
             stack = [next_concept]
@@ -72,7 +72,7 @@ class PlannerAgent(BaseAgent):
             return PlannerAction.TEACH
         return PlannerAction.PRACTISE
 
-    def _next_frontier_concept(self, mastery: dict[int, float], question_counts: dict[str, int]) -> int | None:
+    def _next_concept(self, mastery: dict[int, float], question_counts: dict[str, int]) -> int | None:
         """Lowest-level unmastered concept whose prerequisites are all mastered."""
         prerequisites: dict[str, list[str]] = {}
         for edge in self._curriculum.list_edges():

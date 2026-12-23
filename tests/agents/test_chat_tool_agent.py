@@ -67,7 +67,7 @@ def test_tool_agent_cites_search(container: Container) -> None:
     assert len(model.call_log) == 2  # one tool round, then the answer
 
 
-def test_tool_agent_down_still_cites(container: Container) -> None:
+def test_tool_down_still_cites(container: Container) -> None:
     student = container.learners.create_student("Tool fallback")
 
     reply = _agent(container, DownToolModel(replies=[])).reply(student.id, [], "What is a load balancer?")

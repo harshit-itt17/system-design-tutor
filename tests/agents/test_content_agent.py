@@ -30,7 +30,7 @@ def _never_called(messages: list[Any]) -> str:
     raise AssertionError("the LLM must not be asked to write without a source")
 
 
-def test_uncovered_topic_skips_llm() -> None:
+def test_unknown_topic_no_llm() -> None:
     llm = ScriptedLlm(_never_called)
     update = _agent(llm).run({"student_id": 1, "focus_stack": [CACHING.id], "turn": 4})  # type: ignore[typeddict-item]
 
@@ -41,7 +41,7 @@ def test_uncovered_topic_skips_llm() -> None:
     assert llm.calls == []
 
 
-def test_uncovered_question_skips_llm() -> None:
+def test_unknown_question_no_llm() -> None:
     llm = ScriptedLlm(_never_called)
     state = {"student_id": 1, "focus_stack": [CACHING.id], "transcript": []}
     update = _agent(llm).answer_learner(state, "How do Bloom filters work?")  # type: ignore[arg-type]

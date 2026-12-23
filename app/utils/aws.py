@@ -5,7 +5,7 @@ from typing import Any
 from app.config.settings import Settings
 
 
-def bedrock_runtime_client(settings: Settings) -> Any:
+def bedrock_client(settings: Settings) -> Any:
     import boto3  # optional dependency: installed with the "bedrock" extra
 
     # Without explicit keys boto3 uses its standard chain (env, profile, SSO, IAM role).

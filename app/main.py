@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging(settings.log_level)
     container, persistence = bootstrap(settings)
     auth_service = AuthService(settings, container.learners, LoginThrottle())
-    auth_service.ensure_bootstrap_admin()
+    auth_service.create_admin_once()
     app.state.container = container
     app.state.auth_service = auth_service
     resumed = container.library.resume_unfinished()
@@ -110,7 +110,7 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=status_code, content={"detail": str(error)})
 
     @app.exception_handler(Exception)
-    async def unexpected_error_handler(request: Request, error: Exception) -> JSONResponse:
+    async def server_error_handler(request: Request, error: Exception) -> JSONResponse:
         logger.exception("Unhandled error on %s %s", request.method, request.url.path, exc_info=error)
         return JSONResponse(status_code=500, content={"detail": "Something went wrong. Please try again."})
 

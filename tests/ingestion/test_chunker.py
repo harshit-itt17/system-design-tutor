@@ -1,4 +1,4 @@
-from app.ingestion.chunker import Section, chunk_sections, clean_inline, split_markdown_sections, teaching_paragraphs
+from app.ingestion.chunker import Section, chunk_sections, clean_inline, split_sections, teaching_paragraphs
 
 MARKDOWN = """# Guide
 ## Caching
@@ -14,18 +14,18 @@ Load balancers distribute incoming requests across a pool of servers to improve 
 
 
 def test_split_keeps_heading_path() -> None:
-    titles = [section.title for section in split_markdown_sections(MARKDOWN)]
+    titles = [section.title for section in split_sections(MARKDOWN)]
     assert "Caching > Cache-aside" in titles
     assert "Guide > Load balancing" in titles
 
 
 def test_code_hash_not_heading() -> None:
     markdown = "# Shell\n\n```\n# this is a comment, not a heading\nrun --fast\n```\n"
-    assert [section.title for section in split_markdown_sections(markdown)] == ["Shell"]
+    assert [section.title for section in split_sections(markdown)] == ["Shell"]
 
 
 def test_chunk_drops_image_credits() -> None:
-    passages = chunk_sections(split_markdown_sections(MARKDOWN))
+    passages = chunk_sections(split_sections(MARKDOWN))
     text = " ".join(passage.text for passage in passages)
     assert "reads from the cache first" in text
     assert "Source:" not in text
@@ -59,7 +59,7 @@ def test_chunk_overlap() -> None:
     sentences = [f"Sentence number {index} explains one more detail about caching." for index in range(40)]
     section_markdown = "# T\n\n" + "\n\n".join(sentences)
 
-    passages = chunk_sections(split_markdown_sections(section_markdown), chunk_size=400, chunk_overlap=100)
+    passages = chunk_sections(split_sections(section_markdown), chunk_size=400, chunk_overlap=100)
 
     assert len(passages) > 1
     assert all(len(passage.text) <= 400 for passage in passages)
@@ -68,7 +68,7 @@ def test_chunk_overlap() -> None:
     assert first_tail in passages[1].text  # the overlap repeats the end of the previous passage
 
 
-def test_clean_inline_strips_markup() -> None:
+def test_inline_markup_removed() -> None:
     assert clean_inline("See <b>this</b> [guide](http://x)") == "See this guide"
 
 

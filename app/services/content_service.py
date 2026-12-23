@@ -58,7 +58,7 @@ class ContentService:
 
     def pending_embeddings(self) -> int:
         with self._database.session() as session:
-            return ContentRepository(session).count_missing_embeddings(self.vector_space)
+            return ContentRepository(session).count_unembedded(self.vector_space)
 
     def embed_pending(self) -> int:
         """Embed every chunk with no vector, or a vector from another model or another input format."""
@@ -82,7 +82,7 @@ class ContentService:
                 repository = ContentRepository(session)
                 semantic = repository.vector_search(query_vector, self.vector_space, CANDIDATES_PER_RETRIEVER)
                 lexical = repository.keyword_search(keyword_query, CANDIDATES_PER_RETRIEVER)
-            fused = _reciprocal_rank_fusion([semantic, lexical])
+            fused = _fuse_rankings([semantic, lexical])
             span.record_output([(chunk.id, round(score, 4)) for chunk, score in fused])
         return fused
 
@@ -92,7 +92,7 @@ def contextual_text(chunk: ContentChunk) -> str:
     return f"{chunk.source} · {chunk.section}\n{chunk.text}"
 
 
-def _reciprocal_rank_fusion(result_lists: Sequence[Sequence[ContentChunk]]) -> list[tuple[ContentChunk, float]]:
+def _fuse_rankings(result_lists: Sequence[Sequence[ContentChunk]]) -> list[tuple[ContentChunk, float]]:
     scores: dict[int, float] = {}
     chunks: dict[int, ContentChunk] = {}
     for results in result_lists:

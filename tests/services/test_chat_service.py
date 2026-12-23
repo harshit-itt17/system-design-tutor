@@ -96,7 +96,7 @@ def test_stream_saves_reply(container: Container) -> None:
     assert done.conversation.messages[-1].content == "".join(tokens) == "Leaders replicate writes to followers [1]."
 
 
-def test_stream_other_learner_fails(container: Container) -> None:
+def test_stream_stranger_fails(container: Container) -> None:
     chat = _chat_service(container, ScriptedLlm(lambda _: "never sent"))
     owner = container.learners.create_student("StreamOwner")
     intruder = container.learners.create_student("StreamIntruder")

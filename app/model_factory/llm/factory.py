@@ -41,11 +41,11 @@ def build_chat_model(settings: Settings, provider: LlmProviderName, model: str |
     if provider == "bedrock":
         from langchain_aws import ChatBedrockConverse
 
-        from app.utils.aws import bedrock_runtime_client
+        from app.utils.aws import bedrock_client
 
         return ChatBedrockConverse(
             model=model or providers.BEDROCK_DEFAULT_MODEL,
-            client=bedrock_runtime_client(settings),
+            client=bedrock_client(settings),
             temperature=providers.LLM_TEMPERATURE,
         )
 

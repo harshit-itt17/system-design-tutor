@@ -37,7 +37,7 @@ def test_misconception_required() -> None:
         QuestionDraft.model_validate(_draft(options=options))
 
 
-def test_unknown_difficulty_rejected() -> None:
+def test_bad_difficulty_rejected() -> None:
     with pytest.raises(ValidationError):
         QuestionDraft.model_validate(_draft(difficulty="trivial"))
 
