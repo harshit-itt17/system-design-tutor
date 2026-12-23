@@ -162,14 +162,14 @@ Open **<http://localhost:8501>**. In VS Code you can view it in a tab: `Ctrl+Shi
 ### Run from VS Code instead (steps 5-6 in one click)
 
 Open the **project folder** in VS Code (`File` -> `Open Folder`), then in **Run and Debug** (`Ctrl+Shift+D`) pick
-**Tutor: API + UI** and press **F5**. The launch config uses `.venv\Scripts\python.exe` (Windows); on macOS/Linux
-change it to `.venv/bin/python` in `.vscode/launch.json` and `.vscode/settings.json`.
+**Tutor: API + UI** and press **F5**. The launch config uses the interpreter selected in VS Code: pick the project's
+`.venv` once with **Python: Select Interpreter** (`Ctrl+Shift+P`).
 
 ---
 
 ## Add your books
 
-Lessons and chat are grounded only in books in the library: at most 5, each a PDF, Markdown or text file up to
+Lessons and chat are grounded only in books in the library: at most 15, each a PDF, Markdown or text file up to
 100 MB. Sign in as `admin`, open **Library**, choose the file and type its title **as it appears in the book**.
 
 The upload is checked in two steps:

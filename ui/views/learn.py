@@ -26,7 +26,8 @@ def render() -> None:
         view = client().get_session(learner["id"], session_id)
     except ApiError as error:
         show_error(error)
-        sessions.pop(learner["id"], None)
+        if error.status_code == 404:  # the session is gone; other errors may be temporary
+            sessions.pop(learner["id"], None)
         return
     _session(learner, view)
 

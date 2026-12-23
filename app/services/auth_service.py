@@ -50,4 +50,4 @@ class AuthService:
         self._learners.create_student(
             name="Administrator", username=username, password=password.get_secret_value(), role=Role.ADMIN
         )
-        logger.info("Created bootstrap admin account %r", username)
+        logger.info("Created bootstrap admin account")

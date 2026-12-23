@@ -101,8 +101,9 @@ def render_citations(citations: list[dict[str, Any]]) -> None:
     links = []
     for item in citations:
         label = f"[{item['number']}] {escape(item['citation'])}"
-        url = item.get("url")
-        links.append(f'<a href="{escape(url)}" target="_blank" rel="noopener">{label}</a>' if url else label)
+        url = item.get("url") or ""
+        is_web_link = url.startswith(("http://", "https://"))
+        links.append(f'<a href="{escape(url)}" target="_blank" rel="noopener">{label}</a>' if is_web_link else label)
     st.markdown(f'<div class="cite">Sources: {" · ".join(links)}</div>', unsafe_allow_html=True)
 
 

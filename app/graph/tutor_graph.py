@@ -21,7 +21,7 @@ from app.agents.diagnoser_agent import DiagnoserAgent
 from app.agents.orchestrator import Orchestrator
 from app.agents.planner_agent import PlannerAgent
 from app.agents.quizzer_agent import QuizzerAgent
-from app.constants.tutoring import GRAPH_DB_RETRY_ATTEMPTS, GRAPH_STEP_TIMEOUT_SECONDS
+from app.constants.tutoring import GRAPH_DB_RETRY_ATTEMPTS
 from app.models.state.tutor_state import TutorState
 
 # Transient database errors (a dropped connection) are retried; logic errors are not.
@@ -68,6 +68,4 @@ def build_tutor_graph(agents: TutorAgents, checkpointer: BaseCheckpointSaver) ->
     graph.add_conditional_edges(nodes.GRADE, route.route_after_grade, [nodes.DIAGNOSER, nodes.PLANNER])
     graph.add_conditional_edges(nodes.DIAGNOSER, route.route_after_diagnoser, [nodes.QUIZZER, nodes.PLANNER])
     graph.add_edge(nodes.WRAP_UP, END)
-    compiled = graph.compile(checkpointer=checkpointer)
-    compiled.step_timeout = GRAPH_STEP_TIMEOUT_SECONDS  # one stuck step cannot hang a learner's request
-    return compiled
+    return graph.compile(checkpointer=checkpointer)

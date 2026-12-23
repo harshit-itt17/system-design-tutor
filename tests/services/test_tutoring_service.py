@@ -92,16 +92,3 @@ def test_diagnoser_finds_gap(container: Container) -> None:
     assert "diagnosis" in _kinds(view)
     assert latency.id in view.root_gap_concept_ids
     assert dependent != latency.id
-
-
-def test_timeout_is_retryable(container: Container, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.core.exceptions import StepTimeoutError
-
-    def stuck(*_: object, **__: object) -> None:
-        raise TimeoutError("step ran past step_timeout")
-
-    monkeypatch.setattr(container.tutoring._graph, "invoke", stuck)
-    student = container.learners.create_student("Patient")
-
-    with pytest.raises(StepTimeoutError):
-        container.tutoring.start_session(student.id)

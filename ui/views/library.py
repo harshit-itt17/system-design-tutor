@@ -1,5 +1,6 @@
-"""The book library behind every lesson: up to five validated books, uploads and removals."""
+"""The book library behind every lesson: validated books, uploads and removals."""
 
+from html import escape
 from typing import Any
 
 import streamlit as st
@@ -51,14 +52,16 @@ def render() -> None:
         st.warning(f"The library already has {library['max_books']} books; remove one to upload another.")
 
 
+def book_label(book: dict[str, Any]) -> str:
+    """The bold title and status chip; the title is escaped because it comes from the uploaded file."""
+    return f"**{escape(book['title'])}**  " + chip(book["status"], STATUS_TONES.get(book["status"], "gray"))
+
+
 def _book_row(book: dict[str, Any]) -> None:
     with st.container(border=True):
         left, right = st.columns([5, 2])
         with left:
-            st.markdown(
-                f"**{book['title']}**  " + chip(book["status"], STATUS_TONES.get(book["status"], "gray")),
-                unsafe_allow_html=True,
-            )
+            st.markdown(book_label(book), unsafe_allow_html=True)
             details = f"{book['file_name']} · uploaded {book['uploaded_at'][:16].replace('T', ' ')} UTC"
             if book["status"] == "ready":
                 details += f" · {book['passage_count']} passages"

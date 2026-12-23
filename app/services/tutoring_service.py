@@ -17,7 +17,7 @@ from langgraph.types import Command
 from app.constants.app import TRACE_INPUT_PREVIEW_CHARS
 from app.constants.tutoring import GRAPH_RECURSION_LIMIT, PATH_ENTRY_MAX_CHARS, SESSION_TURN_BUDGET
 from app.core.database import Database
-from app.core.exceptions import NotFoundError, StepTimeoutError, ValidationError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.models.db import ConversationMessage, QuizSession
 from app.models.schemas.session_schema import PublicQuestion, SessionSummary, SessionView
 from app.models.schemas.tutor_schema import TranscriptEntry
@@ -100,10 +100,7 @@ class TutoringService:
             with trace_turn(
                 trace_name, session_id, student_id, {"input": str(graph_input)[:TRACE_INPUT_PREVIEW_CHARS]}
             ):
-                try:
-                    self._graph.invoke(graph_input, config)
-                except TimeoutError as error:  # the checkpoint only advances on success: safe to retry
-                    raise StepTimeoutError("The tutor took too long to respond. Please try again.") from error
+                self._graph.invoke(graph_input, config)
             values = self._graph.get_state(config).values
             self._record(session_id, student_id, values, values.get("transcript", [])[before:])
         return _to_view(session_id, student_id, values)

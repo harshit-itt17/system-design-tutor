@@ -27,7 +27,6 @@ from app.core.exceptions import (
     ConfigurationError,
     ConflictError,
     NotFoundError,
-    StepTimeoutError,
     TutorError,
     ValidationError,
 )
@@ -44,7 +43,6 @@ _ERROR_STATUS: dict[type[TutorError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     ConfigurationError: status.HTTP_503_SERVICE_UNAVAILABLE,
-    StepTimeoutError: status.HTTP_504_GATEWAY_TIMEOUT,
 }
 
 _SECURITY_HEADERS = {

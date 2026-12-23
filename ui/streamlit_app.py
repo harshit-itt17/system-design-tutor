@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from ui.api_client import ApiError
-from ui.components.session_state import client, current_learner, is_admin, show_error
+from ui.components.session_state import client, current_learner, is_admin, show_error, sign_out
 from ui.components.theme import account_card, apply_theme
 from ui.constants import DISPLAY_NAME_MAX_CHARS, PASSWORD_MIN_CHARS, USERNAME_MAX_CHARS
 from ui.views import admin_curriculum, chat, history, learn, library, progress
@@ -53,8 +53,7 @@ def _account_panel() -> None:
     role_label, role_tone = _ROLES.get(learner["role"], (learner["role"].title(), "gray"))
     st.markdown(account_card(learner["name"], learner.get("username"), role_label, role_tone), unsafe_allow_html=True)
     if st.button("Sign out", use_container_width=True):
-        for key in ("token", "learner", "active_sessions"):
-            st.session_state.pop(key, None)
+        sign_out()
         st.rerun()
 
 

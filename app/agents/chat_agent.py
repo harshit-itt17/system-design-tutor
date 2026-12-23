@@ -108,15 +108,6 @@ class ChatAgent:
             logger.warning("Streaming reply fell back to sources: %s", error)
             yield _offline_reply(prepared.passages)
 
-    def finish(self, prepared: PreparedReply, text: str) -> ChatReply:
-        text = normalize_citations(text)
-        return ChatReply(
-            text=text,
-            passages=prepared.passages,
-            search_query=prepared.search_query,
-            is_grounded=is_grounded(text, prepared.passages),
-        )
-
     def _tool_agent(self, student_id: int, cited: list[Passage]) -> ToolAgent | None:
         assert self._learners is not None  # guaranteed by _uses_tools
         tools = build_chat_tools(student_id, self._content, self._learners, cited)

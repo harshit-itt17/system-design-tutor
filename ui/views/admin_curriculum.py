@@ -1,5 +1,6 @@
 """Review the curriculum: retire topics and links, approve or reject questions, have the Quizzer write more."""
 
+from html import escape
 from typing import Any
 
 import streamlit as st
@@ -38,16 +39,11 @@ def render() -> None:
     with concepts_tab:
         st.caption(f"{len(curriculum['concepts'])} topics")
         for concept in curriculum["concepts"]:
-            title = f"**{concept['name']}** · level {concept['level']}"
-            _status_record("concepts", concept["id"], concept["status"], title)
+            _status_record("concepts", concept["id"], concept["status"], concept_label(concept))
     with edges_tab:
         st.caption(f"{len(curriculum['edges'])} prerequisite links")
         for edge in curriculum["edges"]:
-            title = (
-                f"**{names.get(edge['prerequisite_key'], edge['prerequisite_key'])}** → needed for "
-                f"**{names.get(edge['concept_key'], edge['concept_key'])}**"
-            )
-            _status_record("edges", edge["id"], edge["status"], title)
+            _status_record("edges", edge["id"], edge["status"], edge_label(edge, names))
     with questions_tab:
         st.caption(f"{len(questions)} questions, {pending} waiting for review")
         concept_names = {c["id"]: c["name"] for c in curriculum["concepts"]}
@@ -57,6 +53,18 @@ def render() -> None:
         for record in questions:
             if wanted is None or record["status"] == wanted:
                 _question_record(record, concept_names.get(record["question"]["concept_id"], ""))
+
+
+def concept_label(concept: dict[str, Any]) -> str:
+    """The topic row title; names are escaped because the row is rendered as HTML."""
+    return f"**{escape(concept['name'])}** · level {concept['level']}"
+
+
+def edge_label(edge: dict[str, Any], names: dict[str, str]) -> str:
+    """The prerequisite row title, with both topic names escaped."""
+    prerequisite = escape(names.get(edge["prerequisite_key"], edge["prerequisite_key"]))
+    dependent = escape(names.get(edge["concept_key"], edge["concept_key"]))
+    return f"**{prerequisite}** → needed for **{dependent}**"
 
 
 def _status_record(kind: str, record_id: int, status: str, title: str) -> None:
