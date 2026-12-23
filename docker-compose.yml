@@ -1,0 +1,66 @@
+# One command: `docker compose up --build`, then open http://localhost:8501
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tutor}
+      POSTGRES_DB: tutor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutor -d tutor"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Runs once: create the schema, seed curriculum, embed everything. Books are uploaded from the Library page.
+  init:
+    build: .
+    command: ["python", "-m", "scripts.init_app"]
+    env_file: .env
+    environment: &db_url
+      DATABASE_URL: postgresql+psycopg://tutor:${POSTGRES_PASSWORD:-tutor}@db:5432/tutor
+    volumes: &data_volumes
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts: &host_gateway
+      - "host.docker.internal:host-gateway"
+
+  api:
+    build: .
+    env_file: .env
+    environment: *db_url
+    volumes: *data_volumes
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    extra_hosts: *host_gateway
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  ui:
+    build: .
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      TUTOR_API_BASE_URL: http://api:8000
+      PYTHONPATH: /app
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
