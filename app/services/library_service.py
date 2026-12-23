@@ -84,7 +84,7 @@ class LibraryService:
         normalised = normalise_text(title)
         if not normalised:
             raise ValidationError("The title needs at least one letter or digit")
-        self._check_room_and_title(normalised)
+        self._check_upload(normalised)
 
         path = self._books_dir / f"{uuid.uuid4().hex}{suffix}"  # never trust the client's file name
         content_hash = _save_upload(upload_stream, path)
@@ -96,7 +96,7 @@ class LibraryService:
         self._queue.submit(f"book:{book.id}", lambda: self.ingest_book(book.id))
         return book
 
-    def _check_room_and_title(self, normalised_title: str) -> None:
+    def _check_upload(self, normalised_title: str) -> None:
         with self._database.session() as session:
             books = BookRepository(session)
             if books.count_in_library() >= MAX_BOOKS:
@@ -208,7 +208,7 @@ class LibraryService:
     def _largely_same_book(self, book_text: BookText) -> str | None:
         hashes = list({passage_hash(passage.text) for passage in book_text.passages})
         with self._database.session() as session:
-            matches = ContentRepository(session).matching_passages_by_book(hashes)
+            matches = ContentRepository(session).passages_by_book(hashes)
             books = BookRepository(session)
             for other_id, matching in matches.items():
                 share = matching / len(hashes)

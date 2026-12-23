@@ -20,7 +20,7 @@ class CurrentUser:
         return self.role == Role.ADMIN
 
 
-def ensure_can_access_learner(user: CurrentUser, student_id: int) -> None:
+def check_learner_access(user: CurrentUser, student_id: int) -> None:
     if not user.is_admin and user.student_id != student_id:
         raise PermissionDeniedError("You can only access your own learning record")
 

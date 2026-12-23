@@ -34,12 +34,12 @@ def build_embedding_model(settings: Settings) -> EmbeddingModel:
     if provider == "bedrock":
         from langchain_aws import BedrockEmbeddings
 
-        from app.utils.aws import bedrock_runtime_client
+        from app.utils.aws import bedrock_client
 
         model = settings.embedding_model or providers.BEDROCK_DEFAULT_EMBEDDING_MODEL
         bedrock = BedrockEmbeddings(
             model_id=model,
-            client=bedrock_runtime_client(settings),
+            client=bedrock_client(settings),
             model_kwargs={"dimensions": dimensions} if dimensions else None,
             normalize=True,
         )

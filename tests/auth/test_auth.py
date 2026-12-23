@@ -3,7 +3,7 @@ from pydantic import SecretStr
 
 from app.auth.auth_handler import AuthenticationError, create_access_token, decode_access_token
 from app.auth.login_throttle import LoginThrottle
-from app.auth.permissions import CurrentUser, PermissionDeniedError, ensure_admin, ensure_can_access_learner
+from app.auth.permissions import CurrentUser, PermissionDeniedError, check_learner_access, ensure_admin
 from app.config.settings import Settings
 from app.constants.auth import Role
 
@@ -37,11 +37,11 @@ def test_throttle_locks_and_resets() -> None:
 
 def test_other_learner_denied() -> None:
     with pytest.raises(PermissionDeniedError):
-        ensure_can_access_learner(CurrentUser(student_id=1, role=Role.LEARNER), student_id=2)
+        check_learner_access(CurrentUser(student_id=1, role=Role.LEARNER), student_id=2)
 
 
 def test_admin_can_access_learner() -> None:
-    ensure_can_access_learner(CurrentUser(student_id=1, role=Role.ADMIN), student_id=2)
+    check_learner_access(CurrentUser(student_id=1, role=Role.ADMIN), student_id=2)
 
 
 def test_learner_denied_admin() -> None:

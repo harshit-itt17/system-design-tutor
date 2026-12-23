@@ -45,7 +45,7 @@ class Passage:
     text: str
 
 
-def split_markdown_sections(markdown: str) -> list[Section]:
+def split_sections(markdown: str) -> list[Section]:
     """One section per heading; text before the first heading has no citation path and is dropped."""
     splitter = ExperimentalMarkdownSyntaxTextSplitter(headers_to_split_on=list(MARKDOWN_HEADINGS_TO_SPLIT_ON))
     sections = []

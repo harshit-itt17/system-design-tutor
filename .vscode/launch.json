@@ -1,0 +1,40 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Tutor API (FastAPI)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "python": "${command:python.interpreterPath}",
+      "env": { "PYTHONIOENCODING": "utf-8" },
+      "preLaunchTask": "Start tutor database",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Tutor UI (Streamlit)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": ["run", "ui/streamlit_app.py", "--server.port", "8501", "--server.headless", "true"],
+      "cwd": "${workspaceFolder}",
+      "python": "${command:python.interpreterPath}",
+      "env": {
+        "TUTOR_API_BASE_URL": "http://127.0.0.1:8000",
+        "PYTHONPATH": "${workspaceFolder}"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Tutor: API + UI",
+      "configurations": ["Tutor API (FastAPI)", "Tutor UI (Streamlit)"],
+      "stopAll": true
+    }
+  ]
+}

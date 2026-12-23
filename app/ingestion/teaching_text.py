@@ -17,17 +17,17 @@ _TITLE_WORDS = re.compile(r"[a-z]+")
 def teaching_sections(sections: list[Section]) -> list[Section]:
     """Sections that teach, each without the reference list at its end."""
     return [
-        Section(section.title, without_reference_list(section.text))
+        Section(section.title, strip_references(section.text))
         for section in sections
-        if not is_non_teaching_section(section.title)
+        if not is_skipped_section(section.title)
     ]
 
 
-def is_non_teaching_section(title: str) -> bool:
+def is_skipped_section(title: str) -> bool:
     return " ".join(_TITLE_WORDS.findall(title.lower())) in NON_TEACHING_SECTION_TITLES
 
 
-def without_reference_list(text: str) -> str:
+def strip_references(text: str) -> str:
     start = _REFERENCE_LIST_START.search(text)
     return text[: start.start()] if start else text
 

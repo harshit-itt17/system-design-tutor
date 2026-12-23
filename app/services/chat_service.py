@@ -82,7 +82,7 @@ class ChatService:
             repository = ChatRepository(session)
             conversation = _owned_conversation(repository, conversation_id, student_id)
             if conversation.title == NEW_CONVERSATION_TITLE:
-                conversation.title = text.strip()[:TITLE_MAX_CHARS]
+                conversation.title = conversation_title(text)
             repository.add_message(ChatMessage(conversation_id=conversation_id, role="learner", content=text))
             repository.add_message(
                 ChatMessage(
@@ -115,3 +115,11 @@ def _conversation_view(conversation: ChatConversation, messages: list[ChatMessag
         updated_at=conversation.updated_at,
         messages=[ChatMessageView.model_validate(m, from_attributes=True) for m in messages],
     )
+
+
+def conversation_title(first_message: str) -> str:
+    """The first message as a title, cut at a word boundary with an ellipsis when it is too long."""
+    text = " ".join(first_message.split())
+    if len(text) <= TITLE_MAX_CHARS:
+        return text
+    return text[: TITLE_MAX_CHARS - 1].rsplit(" ", 1)[0].rstrip(" ,.;:-") + "…"

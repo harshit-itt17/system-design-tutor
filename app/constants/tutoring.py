@@ -58,8 +58,6 @@ SESSION_CHAT_PASSAGES = 3
 """Passages retrieved to answer a learner's chat message during a session."""
 GRAPH_RECURSION_LIMIT = 100
 """Most graph steps one learner action may take before LangGraph stops it (guards against routing loops)."""
-GRAPH_STEP_TIMEOUT_SECONDS = 300.0
-"""Longest one graph step may run (a step can make a few LLM calls, each with its own timeout and retries)."""
 GRAPH_DB_RETRY_ATTEMPTS = 3
 """A graph step that hits a transient database error (a dropped connection) is retried this many times."""
 PATH_ENTRY_MAX_CHARS = 200

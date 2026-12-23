@@ -65,9 +65,9 @@ def test_admin_created_once(container: Container, settings: Settings) -> None:
     )
     auth = AuthService(configured, container.learners, LoginThrottle())
 
-    auth.ensure_bootstrap_admin()
+    auth.create_admin_once()
     first = container.learners.find_by_username(username)
-    auth.ensure_bootstrap_admin()  # a second start-up must not create or change anything
+    auth.create_admin_once()  # a second start-up must not create or change anything
     second = container.learners.find_by_username(username)
 
     assert first is not None and second is not None
