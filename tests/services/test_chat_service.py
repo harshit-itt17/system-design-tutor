@@ -3,11 +3,11 @@
 import pytest
 
 from app.agents.chat_agent import ChatAgent
-from app.constants.chat import NEW_CONVERSATION_TITLE
+from app.constants.chat import NEW_CONVERSATION_TITLE, TITLE_MAX_CHARS
 from app.core.container import Container
 from app.core.exceptions import NotFoundError
 from app.model_factory.llm.base import ChatMessage, LlmUnavailableError
-from app.services.chat_service import ChatService
+from app.services.chat_service import ChatService, conversation_title
 from tests.fakes import ScriptedLlm
 
 pytestmark = pytest.mark.integration
@@ -104,3 +104,14 @@ def test_stream_other_learner_fails(container: Container) -> None:
 
     with pytest.raises(NotFoundError):
         chat.start_stream(conversation.id, intruder.id, "Let me in")  # raised on the call, not mid-stream
+
+
+def test_short_title_trimmed() -> None:
+    assert conversation_title("  What is   latency? ") == "What is latency?"
+
+
+def test_long_title_cut_at_word() -> None:
+    message = "What is the difference between leader-based and leaderless replication in practice?"
+    title = conversation_title(message)
+    assert len(title) <= TITLE_MAX_CHARS and title.endswith("\u2026")
+    assert title[:-1] == "What is the difference between leader-based and leaderless"

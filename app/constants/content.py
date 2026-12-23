@@ -19,7 +19,7 @@ MIN_PDF_PAGE_CHARS = 100
 # --- The library: uploaded books and their validation -----------------------------------------------
 MAX_BOOK_UPLOAD_MB = 100
 UPLOAD_READ_CHUNK_BYTES = 1024 * 1024
-MAX_BOOKS = 5
+MAX_BOOKS = 15
 """Books that are queued, being processed or ready; rejected uploads do not take a slot."""
 BOOK_TITLE_MIN_CHARS = 3
 BOOK_TITLE_MAX_CHARS = 120

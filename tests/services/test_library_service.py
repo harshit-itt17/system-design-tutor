@@ -111,7 +111,7 @@ def test_book_limit_is_409(library: LibraryService) -> None:
     ]
     assert library.free_slots() == 0
 
-    with pytest.raises(ConflictError, match="already has 5 books"):
+    with pytest.raises(ConflictError, match=f"already has {MAX_BOOKS} books"):
         _upload(library, "Notes on Bird Six", _system_design_book("Notes on Bird Six", "bird six"))
 
     library.remove(uploaded[0].id)
